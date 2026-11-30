@@ -38,7 +38,7 @@ async function r() {
 	if (!(await n.todos("pedidos")).length) {
 		for (let e of [
 			{
-				id: "#123",
+				id: "PED-123",
 				userId: "u1",
 				prenda: "Camiseta UCJC",
 				estado: "en reparto",
@@ -47,7 +47,7 @@ async function r() {
 				descuentoEmpleado: 0
 			},
 			{
-				id: "#124",
+				id: "PED-124",
 				userId: "u2",
 				prenda: "Sudadera UCJC",
 				estado: "pagado",
@@ -57,7 +57,7 @@ async function r() {
 				descuentoEmpleado: 10
 			},
 			{
-				id: "#125",
+				id: "PED-125",
 				userId: "u1",
 				prenda: "Gorra UCJC",
 				estado: "entregado",
@@ -66,7 +66,7 @@ async function r() {
 				descuentoEmpleado: 0
 			},
 			{
-				id: "#126",
+				id: "PED-126",
 				userId: "u3",
 				prenda: "Mochila UCJC",
 				estado: "preparando",
@@ -76,7 +76,7 @@ async function r() {
 				descuentoEmpleado: 15
 			},
 			{
-				id: "#127",
+				id: "PED-127",
 				userId: "u1",
 				prenda: "Sudadera con capucha",
 				estado: "pagado",
@@ -89,7 +89,7 @@ async function r() {
 				}
 			},
 			{
-				id: "#128",
+				id: "PED-128",
 				userId: "u3",
 				prenda: "Taza de graduación",
 				estado: "entregado",
@@ -98,7 +98,7 @@ async function r() {
 				descuentoEmpleado: 0
 			},
 			{
-				id: "#129",
+				id: "PED-129",
 				userId: "u2",
 				prenda: "Bufanda de punto",
 				estado: "entregado",
@@ -202,18 +202,120 @@ var d = (e) => e && e.campana && e.campana.etiqueta ? e.campana : u(e && e.fecha
 	">": "&gt;",
 	"\"": "&quot;",
 	"'": "&#39;"
-})[e]), m = "\n  :host { display:block; font-family: system-ui, -apple-system, \"Segoe UI\", sans-serif; color:#1b2330; }\n  * { box-sizing: border-box; }\n  .wrap { background:#f4f6fb; border-radius:16px; padding:24px; }\n  header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:20px; }\n  h2 { margin:0; font-size:1.35rem; }\n  .sub { color:#6b7585; font-size:.85rem; margin-top:2px; }\n  .badge { background:#1f3a8a; color:#fff; border-radius:999px; padding:4px 12px; font-size:.75rem; letter-spacing:.04em; }\n  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:20px; }\n  .kpi { background:#fff; border-radius:12px; padding:14px 16px; box-shadow:0 1px 3px rgba(20,30,60,.08); }\n  .kpi b { display:block; font-size:1.5rem; margin-top:4px; }\n  .kpi span { color:#6b7585; font-size:.78rem; text-transform:uppercase; letter-spacing:.05em; }\n  .card { background:#fff; border-radius:12px; padding:16px; margin-bottom:16px; box-shadow:0 1px 3px rgba(20,30,60,.08); overflow-x:auto; }\n  .card h3 { margin:0 0 12px; font-size:1rem; }\n  table { width:100%; border-collapse:collapse; font-size:.9rem; }\n  th { text-align:left; color:#6b7585; font-weight:600; font-size:.75rem; text-transform:uppercase; letter-spacing:.05em; padding:8px 10px; border-bottom:2px solid #e6eaf2; }\n  td { padding:10px; border-bottom:1px solid #eef1f6; }\n  tr:last-child td { border-bottom:none; }\n  tbody tr:hover { background:#f8faff; }\n  .estado { display:inline-block; padding:3px 10px; border-radius:999px; font-size:.75rem; font-weight:600; }\n  .e-pagado { background:#dbeafe; color:#1e40af; }\n  .e-preparando { background:#fef3c7; color:#92400e; }\n  .e-en-reparto { background:#ede9fe; color:#5b21b6; }\n  .e-entregado { background:#dcfce7; color:#166534; }\n  .e-otro { background:#e5e7eb; color:#374151; }\n  .num { text-align:right; font-variant-numeric:tabular-nums; }\n  .vacio { color:#8a93a3; padding:12px 4px; }\n  .acciones { display:flex; gap:8px; flex-wrap:wrap; }\n  button { font:inherit; font-size:.85rem; border:0; border-radius:8px; padding:8px 14px; cursor:pointer; background:#1f3a8a; color:#fff; }\n  button.sec { background:#e6eaf2; color:#1b2330; }\n  button:hover { filter:brightness(1.1); }\n  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }\n  .rol { display:inline-block; background:#eef2ff; color:#3730a3; border-radius:6px; padding:2px 8px; font-size:.75rem; }\n  td { white-space:nowrap; } td:nth-child(2) { white-space:normal; }\n  .campana { display:inline-block; padding:3px 10px; border-radius:999px; font-size:.75rem; font-weight:600; white-space:nowrap; }\n  .c-bf { background:#111; color:#fff; }\n  .c-sv { background:#fde2e8; color:#9f1239; }\n  .c-nav { background:#dcfce7; color:#14532d; }\n  .c-reb { background:#ffedd5; color:#9a3412; }\n  .c-vc { background:#e0f2fe; color:#075985; }\n  .c-normal { background:#e5e7eb; color:#374151; }\n  .camp-activa { display:inline-flex; align-items:center; gap:6px; margin-top:6px; font-size:.8rem; color:#6b7585; }\n  .reparto { display:flex; flex-wrap:wrap; gap:8px; }\n  .reparto span { display:inline-flex; gap:6px; align-items:center; }\n", h = class extends HTMLElement {
+})[e]), m = {
+	ink: "var(--ucjc-ink, #1a242c)",
+	muted: "var(--ucjc-muted, #5a6a76)",
+	fog: "var(--ucjc-fog, #f3f6f4)",
+	mist: "var(--ucjc-mist, #e6ece8)",
+	panel: "var(--ucjc-panel, #fbfcfb)",
+	brand: "var(--ucjc-brand, #0b3d4a)",
+	bright: "var(--ucjc-brand-bright, #146b7a)",
+	leaf: "var(--ucjc-leaf, #2f6f4e)",
+	warn: "var(--ucjc-warn, #8a3a3a)",
+	sans: "var(--ucjc-font-sans, \"Segoe UI\", sans-serif)",
+	display: "var(--ucjc-font-display, Georgia, serif)",
+	radius: "var(--ucjc-radius, 6px)",
+	space: "var(--ucjc-space, 0.75rem)",
+	spaceLg: "var(--ucjc-space-lg, 1.25rem)",
+	ease: "var(--ucjc-ease, cubic-bezier(.2, .8, .2, 1))"
+};
+m.edge = `var(--ucjc-edge, color-mix(in srgb, ${m.brand} 14%, transparent))`;
+var h = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, g = (e, t, n) => `color-mix(in srgb, ${e} ${t}%, ${n})`, _ = (e) => `calc(${m.space} * ${e})`, v = (e) => `background:${g(e, 14, m.panel)};color:${g(e, 85, m.ink)};border:1px solid ${h(e, 28)}`, y = `
+  :host { display:block; width:100%; min-width:0; contain:inline-size; font-family:${m.sans}; color:${m.ink}; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none; }
+  .wrap { container-type:inline-size; container-name:datos; background:${m.fog}; border:1px solid ${m.edge}; border-radius:calc(${m.radius} * 2); padding:${m.spaceLg}; }
+  header { display:flex; align-items:flex-start; justify-content:space-between; gap:${m.space}; flex-wrap:wrap; margin-bottom:${m.spaceLg}; }
+  .eyebrow { margin:0 0 4px; font-size:.68rem; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:${m.bright}; }
+  h2 { margin:0; font-family:${m.display}; font-weight:800; font-size:1.9rem; line-height:1; letter-spacing:-.02em; color:${m.brand}; }
+  .sub { color:${m.muted}; font-size:.82rem; margin-top:${_(.4)}; }
+  .badge { background:${m.brand}; color:${m.panel}; border-radius:${m.radius}; padding:${_(.35)} ${_(.8)}; font-size:.7rem; font-weight:700; letter-spacing:.08em; }
+  .camp-activa { display:inline-flex; align-items:center; gap:${_(.5)}; margin-top:${_(.6)}; font-size:.8rem; color:${m.muted}; }
+  .camp-activa i { width:7px; height:7px; border-radius:50%; background:${m.warn}; box-shadow:0 0 0 4px ${h(m.warn, 18)}; }
+  .kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:${m.space}; margin-bottom:${m.space}; }
+  .kpi { background:${m.panel}; border:1px solid ${m.edge}; border-radius:${m.radius}; padding:${_(1.1)} ${_(1.3)}; position:relative; overflow:hidden; }
+  .kpi::after { content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:${m.bright}; }
+  .kpi span { color:${m.muted}; font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.1em; }
+  .kpi b { display:block; margin-top:${_(.4)}; font-family:${m.display}; font-weight:700; font-size:2rem; line-height:1.05; color:${m.brand}; font-variant-numeric:tabular-nums lining-nums; }
+  .kpi b.multi { font-size:1.05rem; line-height:1.45; }
+  .kpi small { display:block; margin-top:2px; color:${m.muted}; font-size:.74rem; }
+  .card { background:${m.panel}; border:1px solid ${m.edge}; border-radius:${m.radius}; padding:${m.spaceLg}; margin-bottom:${m.space}; min-width:0; }
+  .card-cab { display:flex; justify-content:space-between; align-items:baseline; gap:${m.space}; margin-bottom:${m.space}; flex-wrap:wrap; }
+  .card h3 { margin:0; font-family:${m.display}; font-weight:700; font-size:1.15rem; color:${m.brand}; }
+  .cuenta { font-size:.76rem; color:${m.muted}; }
+  .tabla { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:.86rem; }
+  th { text-align:left; color:${m.muted}; font-weight:700; font-size:.66rem; text-transform:uppercase; letter-spacing:.1em; padding:${_(.6)} ${_(.7)}; border-bottom:1px solid ${m.edge}; white-space:nowrap; }
+  td { padding:${_(.75)} ${_(.7)}; border-bottom:1px solid ${m.mist}; white-space:nowrap; }
+  td.largo { white-space:normal; min-width:140px; }
+  tbody tr { transition:background .2s ${m.ease}; }
+  tbody tr:hover { background:${g(m.bright, 5, m.panel)}; }
+  tr:last-child td { border-bottom:none; }
+  .id { font-weight:700; color:${m.brand}; font-variant-numeric:tabular-nums; }
+  .num { text-align:right; font-variant-numeric:tabular-nums lining-nums; }
+  .total { font-weight:700; }
+  .vacio { color:${m.muted}; padding:${m.spaceLg} ${_(.3)}; text-align:center; font-style:italic; }
+  mark { background:${h(m.bright, 22)}; color:inherit; border-radius:3px; padding:0 1px; }
+  .estado, .campana, .moneda, .rol { display:inline-block; padding:2px ${_(.6)}; border-radius:${m.radius}; font-size:.72rem; font-weight:600; white-space:nowrap; }
+  .e-pagado { ${v(m.bright)} } .e-preparando { ${v(m.warn)} } .e-en-reparto { ${v(m.brand)} } .e-entregado { ${v(m.leaf)} } .e-otro { ${v(m.muted)} }
+  .c-bf { background:${m.ink}; color:${m.panel}; border:1px solid ${m.ink}; } .c-sv { ${v(m.warn)} } .c-nav { ${v(m.leaf)} }
+  .c-reb { ${v(m.bright)} } .c-vc { ${v(m.brand)} } .c-normal { ${v(m.muted)} }
+  .moneda, .rol { ${v(m.brand)} }
+  .buscador { display:flex; gap:${_(.6)}; flex-wrap:wrap; align-items:center; margin-bottom:${m.space}; }
+  .caja-busqueda { flex:1 1 260px; display:flex; align-items:center; gap:${_(.6)}; background:${m.panel}; border:1px solid ${m.edge}; border-radius:${m.radius}; padding:0 ${_(.5)} 0 ${m.space}; color:${m.muted}; transition:border-color .2s, box-shadow .2s; }
+  .caja-busqueda:focus-within { border-color:${m.bright}; box-shadow:0 0 0 4px ${h(m.bright, 14)}; }
+  .caja-busqueda input { flex:1; min-width:0; border:0; outline:0; background:none; font:inherit; font-size:.9rem; padding:${_(.85)} 0; color:${m.ink}; }
+  .caja-busqueda button { padding:${_(.3)} ${_(.6)}; }
+  .filtros { display:flex; gap:4px; flex-wrap:wrap; }
+  .filtro { background:${m.panel}; color:${m.muted}; border:1px solid ${m.edge}; }
+  .filtro[aria-pressed="true"] { background:${m.brand}; color:${m.panel}; border-color:${m.brand}; }
+  select { font:inherit; font-size:.82rem; color:${m.ink}; background:${m.panel}; border:1px solid ${m.edge}; border-radius:${m.radius}; padding:${_(.65)} ${_(.8)}; }
+  .barras { display:flex; flex-direction:column; gap:${_(.6)}; }
+  .barra { display:grid; grid-template-columns:140px 1fr 32px; align-items:center; gap:${m.space}; font-size:.82rem; }
+  .barra i { display:block; height:8px; border-radius:${m.radius}; background:${m.mist}; overflow:hidden; }
+  .barra i em { display:block; height:100%; border-radius:${m.radius}; background:${m.bright}; transition:width .8s ${m.ease}; }
+  .barra b { text-align:right; font-variant-numeric:tabular-nums; }
+  .acciones { display:flex; gap:${_(.6)}; flex-wrap:wrap; margin-top:${m.space}; }
+  button { font:inherit; font-size:.82rem; font-weight:600; border:1px solid ${m.brand}; border-radius:${m.radius}; padding:${_(.65)} ${_(1.1)}; cursor:pointer; background:${m.brand}; color:${m.panel}; transition:background .2s, border-color .2s, color .2s; }
+  button:hover { background:${m.bright}; border-color:${m.bright}; }
+  button.sec { background:${m.panel}; color:${m.brand}; border-color:${m.edge}; }
+  button.sec:hover { border-color:${m.bright}; }
+  .filtro:hover { color:${m.brand}; background:${m.fog}; border-color:${m.bright}; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid ${m.bright}; outline-offset:2px; }
+  .grid2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:${m.space}; }
+  .nota { margin:${_(.6)} 0 0; font-size:.72rem; color:${m.muted}; }
+  @container datos (max-width:760px) {
+    .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .grid2 { grid-template-columns:1fr; }
+    .barra { grid-template-columns:110px 1fr 28px; }
+  }
+  @container datos (max-width:420px) { .kpis { grid-template-columns:1fr; } h2 { font-size:1.5rem; } }
+`, b = (e) => {
+	let [t, n] = String(e || "").split("@");
+	return n ? `${t.slice(0, 1)}***@${n}` : e ? "***" : "—";
+}, x = (e) => String(e ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""), S = [
+	"pagado",
+	"preparando",
+	"en reparto",
+	"entregado"
+], C = class extends HTMLElement {
 	static get observedAttributes() {
 		return ["modo", "pedido-id"];
 	}
 	constructor() {
-		super(), this.attachShadow({ mode: "open" }), this._usuarioId = null, this._onPedido = (e) => this._recibirPedido(e.detail), this._onSesion = (e) => this._recibirSesion(e.detail), this._campana = null, this._onCampana = (e) => this._recibirCampana(e.detail);
+		super(), this.attachShadow({ mode: "open" }), this._usuarioId = null, this._onPedido = (e) => this._recibirPedido(e.detail), this._onSesion = (e) => this._recibirSesion(e.detail), this._campana = null, this._onCampana = (e) => this._recibirCampana(e.detail), this._q = "", this._estado = "todos", this._camp = "todas", this._cache = null;
 	}
 	connectedCallback() {
-		window.addEventListener("ucjc:compra:pedido-confirmado@1", this._onPedido), window.addEventListener("ucjc:identidad:sesion-cambiada@1", this._onSesion), window.addEventListener("ucjc:descubrimiento:campana-cambiada@1", this._onCampana), this._iniciar();
+		window.ucjcCampus?.version !== "1" && console.warn("[datos] sin campus: se usan los valores de reserva");
+		let e = (e, t) => window.ucjcCampus?.version === "1" ? window.ucjcCampus.escuchar(e, t) : (window.addEventListener(e, t), () => window.removeEventListener(e, t));
+		this._bajas = [
+			e("ucjc:compra:pedido-confirmado@1", this._onPedido),
+			e("ucjc:identidad:sesion-cambiada@1", this._onSesion),
+			e("ucjc:descubrimiento:campana-cambiada@1", this._onCampana)
+		], this._iniciar();
 	}
 	disconnectedCallback() {
-		window.removeEventListener("ucjc:compra:pedido-confirmado@1", this._onPedido), window.removeEventListener("ucjc:identidad:sesion-cambiada@1", this._onSesion), window.removeEventListener("ucjc:descubrimiento:campana-cambiada@1", this._onCampana);
+		(this._bajas || []).forEach((e) => e()), this._bajas = [];
 	}
 	_recibirCampana(e = {}) {
 		this._campana = e.activa && e.etiqueta ? {
@@ -259,8 +361,93 @@ var d = (e) => e && e.campana && e.campana.etiqueta ? e.campana : u(e && e.fecha
 			n.todos("usuarios"),
 			n.todos("roles"),
 			n.todos("sesiones")
-		]), o = e === "admin" ? this._vistaAdmin(t, r, i, a) : this._vistaPedido(t);
-		this.shadowRoot.innerHTML = `<style>${m}</style><div class="wrap">${o}</div>`, this.shadowRoot.querySelectorAll("[data-accion]").forEach((e) => e.addEventListener("click", () => this._accion(e.dataset.accion)));
+		]);
+		t.sort((e, t) => String(t.fecha).localeCompare(String(e.fecha))), this._cache = {
+			pedidos: t,
+			usuarios: r,
+			roles: i,
+			sesiones: a,
+			modo: e
+		};
+		let o = e === "admin" ? this._vistaAdmin() : this._vistaPedido(), s = this.shadowRoot.activeElement?.matches?.("[data-buscar]");
+		if (this.shadowRoot.innerHTML = `<style>${y}</style><div class="wrap">${o}</div>`, this._enlazar(), this._pintarResultados(), s) {
+			let e = this.shadowRoot.querySelector("[data-buscar]");
+			e.focus(), e.setSelectionRange(e.value.length, e.value.length);
+		}
+	}
+	_enlazar() {
+		let e = this.shadowRoot;
+		e.querySelectorAll("[data-accion]").forEach((e) => e.addEventListener("click", () => this._accion(e.dataset.accion)));
+		let t = e.querySelector("[data-buscar]");
+		t?.addEventListener("input", () => {
+			this._q = t.value, this._pintarResultados();
+		}), t?.addEventListener("keydown", (e) => {
+			e.key === "Escape" && (t.value = "", this._q = "", this._pintarResultados());
+		}), e.querySelector("[data-limpiar]")?.addEventListener("click", () => {
+			t.value = "", this._q = "", this._pintarResultados(), t.focus();
+		}), e.querySelectorAll("[data-estado]").forEach((t) => t.addEventListener("click", () => {
+			this._estado = t.dataset.estado, e.querySelectorAll("[data-estado]").forEach((e) => e.setAttribute("aria-pressed", String(e === t))), this._pintarResultados();
+		})), e.querySelector("[data-campana]")?.addEventListener("change", (e) => {
+			this._camp = e.target.value, this._pintarResultados();
+		});
+	}
+	filtrarPedidos(e, t) {
+		let n = x(this._q).trim(), r = (e) => t.find((t) => t.id === e)?.nombre ?? "";
+		return e.filter((e) => {
+			if (this._estado !== "todos" && x(e.estado) !== x(this._estado)) return !1;
+			let t = d(e), i = Object.keys(l).find((e) => String(t.codigo || "").startsWith(e)) || "normal";
+			if (this._camp !== "todas" && i !== this._camp) return !1;
+			if (!n) return !0;
+			let o = x([
+				e.id,
+				e.prenda,
+				r(e.userId),
+				e.userId,
+				e.estado,
+				t.etiqueta,
+				a(e.moneda),
+				e.fecha,
+				e.total
+			].join(" "));
+			return n.split(/\s+/).every((e) => o.includes(e));
+		});
+	}
+	_resaltar(e) {
+		let t = p(e), n = this._q.trim();
+		if (!n) return t;
+		let r = t;
+		return n.split(/\s+/).filter(Boolean).forEach((e) => {
+			let t = RegExp(`(${e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "ig");
+			r = r.replace(t, "<mark>$1</mark>");
+		}), r;
+	}
+	_pintarResultados() {
+		if (!this._cache) return;
+		let { pedidos: e, usuarios: t, modo: n } = this._cache, r = this.shadowRoot, i = n === "admin" ? e : this._pedidosPropios(), a = this.filtrarPedidos(i, t), o = r.querySelector("[data-filas]");
+		o && (o.innerHTML = n === "admin" ? this._filasPedidos(a, t) : this._filasPropias(a));
+		let s = r.querySelector("[data-cuenta]");
+		s && (s.textContent = this._q || this._estado !== "todos" || this._camp !== "todas" ? `${a.length} de ${i.length} pedidos` : `${i.length} pedidos`);
+		let c = r.querySelector("[data-limpiar]");
+		c && (c.hidden = !this._q);
+		let l = r.querySelector("[data-usuarios]");
+		if (l) {
+			let e = x(this._q).trim();
+			l.innerHTML = t.filter((t) => !e || e.split(/\s+/).every((e) => x(`${t.id} ${t.nombre} ${t.rol}`).includes(e))).map((e) => `<tr><td class="id">${this._resaltar(e.id)}</td><td>${this._resaltar(e.nombre)}</td><td>${p(b(e.email))}</td><td><span class="rol">${this._resaltar(e.rol)}</span></td></tr>`).join("") || "<tr><td colspan=\"4\" class=\"vacio\">Ningún usuario coincide.</td></tr>";
+		}
+	}
+	_buscador(e) {
+		let t = Object.entries(l).map(([e, t]) => `<option value="${e}" ${this._camp === e ? "selected" : ""}>${p(t.etiqueta)}</option>`).join("");
+		return `
+      <div class="buscador" role="search">
+        <label class="caja-busqueda">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" data-buscar placeholder="${e}" aria-label="Buscar pedidos" value="${p(this._q)}">
+        </label>
+        <div class="filtros" role="group" aria-label="Estado">
+          ${["todos", ...S].map((e) => `<button type="button" class="filtro" data-estado="${e}" aria-pressed="${this._estado === e}">${e === "todos" ? "Todos" : e[0].toUpperCase() + e.slice(1)}</button>`).join("")}
+        </div>
+        <select data-campana aria-label="Campaña"><option value="todas">Todas las campañas</option>${t}</select>
+      </div>`;
 	}
 	async _accion(e) {
 		if (e === "demo") {
@@ -294,100 +481,111 @@ var d = (e) => e && e.campana && e.campana.etiqueta ? e.campana : u(e && e.fecha
 			"preparando",
 			"en-reparto",
 			"entregado"
-		].includes(t) ? `e-${t}` : "e-otro"}">${p(e)}</span>`;
+		].includes(t) ? `e-${t}` : "e-otro"}">${this._resaltar(e)}</span>`;
 	}
 	_chipCampana(e) {
 		let t = d(e);
-		return `<span class="campana ${f(t)}">${p(t.etiqueta)}</span>`;
+		return `<span class="campana ${f(t)}">${this._resaltar(t.etiqueta)}</span>`;
 	}
 	_avisoCampana() {
-		return this._campana ? `<div class="camp-activa">Campaña activa: <span class="campana ${f(this._campana)}">${p(this._campana.etiqueta)}</span></div>` : "";
+		return this._campana ? `<div class="camp-activa"><i></i>Campaña activa: <span class="campana ${f(this._campana)}">${p(this._campana.etiqueta)}</span></div>` : "";
 	}
 	_filasPedidos(e, t) {
-		if (!e.length) return "<tr><td colspan=\"9\" class=\"vacio\">Sin pedidos todavía.</td></tr>";
+		if (!e.length) return `<tr><td colspan="9" class="vacio">${this._q ? `Ningún pedido coincide con «${p(this._q)}».` : "Sin pedidos todavía."}</td></tr>`;
 		let n = (e) => t.find((t) => t.id === e)?.nombre ?? "—";
 		return e.map((e) => `
       <tr>
-        <td><b>${p(e.id)}</b></td>
-        <td>${p(e.prenda)}</td>
+        <td class="id">${this._resaltar(e.id)}</td>
+        <td class="largo">${this._resaltar(e.prenda)}</td>
         <td>${this._badge(e.estado)}</td>
-        <td>${p(n(e.userId))}</td>
-        <td>${p(e.fecha)}</td>
+        <td>${this._resaltar(n(e.userId))}</td>
+        <td>${this._resaltar(e.fecha)}</td>
         <td>${this._chipCampana(e)}</td>
         <td class="num">${e.descuentoEmpleado ? p(e.descuentoEmpleado) + " %" : "—"}</td>
-        <td><span class="rol">${p(a(e.moneda))}</span></td>
-        <td class="num">${o(e.total, e.moneda)}</td>
+        <td><span class="moneda">${this._resaltar(a(e.moneda))}</span></td>
+        <td class="num total">${o(e.total, e.moneda)}</td>
       </tr>`).join("");
 	}
-	_vistaPedido(e) {
-		let t = this.getAttribute("pedido-id"), n = t ? e.filter((e) => e.id === `#${t}` || e.id === t) : e;
-		return !t && this._usuarioId ? n = n.filter((e) => e.userId === this._usuarioId) : !t && !this._usuarioId && (n = []), `
-      <header><div><h2>Mis pedidos · Datos B</h2><div class="sub">${p(this._usuarioId ? `Filtrado por ${this._usuarioId}` : "Sin sesión — inicia sesión para ver tus pedidos")}</div>${this._avisoCampana()}</div><span class="badge">DATOS B</span></header>
-      <div class="card"><table>
-        <thead><tr><th>ID</th><th>Prenda</th><th>Estado</th><th>Fecha</th><th>Campaña</th><th>Moneda</th><th class="num">Total</th></tr></thead>
-        <tbody>${n.map((e) => `<tr><td><b>${p(e.id)}</b></td><td>${p(e.prenda)}</td><td>${this._badge(e.estado)}</td><td>${p(e.fecha)}</td><td>${this._chipCampana(e)}</td><td>${p(a(e.moneda))}</td><td class="num">${o(e.total, e.moneda)}</td></tr>`).join("") || "<tr><td colspan=\"7\" class=\"vacio\">Sin pedidos.</td></tr>"}</tbody>
-      </table></div>`;
+	_pedidosPropios() {
+		let { pedidos: e } = this._cache, t = this.getAttribute("pedido-id");
+		return t ? e.filter((e) => e.id === `PED-${t}` || e.id === `#${t}` || e.id === t) : this._usuarioId ? e.filter((e) => e.userId === this._usuarioId) : [];
+	}
+	_filasPropias(e) {
+		return e.length ? e.map((e) => `<tr><td class="id">${this._resaltar(e.id)}</td><td class="largo">${this._resaltar(e.prenda)}</td><td>${this._badge(e.estado)}</td><td>${this._resaltar(e.fecha)}</td><td>${this._chipCampana(e)}</td><td><span class="moneda">${this._resaltar(a(e.moneda))}</span></td><td class="num total">${o(e.total, e.moneda)}</td></tr>`).join("") : `<tr><td colspan="7" class="vacio">${this._usuarioId ? this._q ? "Ningún pedido coincide." : "Aún no tienes pedidos." : "Inicia sesión para ver tus pedidos."}</td></tr>`;
+	}
+	_vistaPedido() {
+		return `
+      <header><div><p class="eyebrow">Datos B</p><h2>Mis pedidos</h2><div class="sub">${p(this._usuarioId ? `Pedidos de ${this._usuarioId}` : "Sin sesión: inicia sesión para ver tus pedidos")}</div>${this._avisoCampana()}</div><span class="badge">DATOS B</span></header>
+      ${this._buscador("Busca por pedido, prenda, estado, campaña…")}
+      <div class="card"><div class="card-cab"><h3>Tus pedidos</h3><span class="cuenta" data-cuenta></span></div>
+        <div class="tabla"><table>
+          <thead><tr><th>ID</th><th>Prenda</th><th>Estado</th><th>Fecha</th><th>Campaña</th><th>Moneda</th><th class="num">Total</th></tr></thead>
+          <tbody data-filas></tbody>
+        </table></div></div>`;
 	}
 	_reparto(e) {
 		let t = {};
-		return e.forEach((e) => {
+		e.forEach((e) => {
 			let n = Object.keys(l).find((t) => String(d(e).codigo || "").startsWith(t)) || "normal";
 			(t[n] ||= {
 				tipo: n,
 				total: 0
 			}).total++;
-		}), Object.values(t).sort((e, t) => t.total - e.total).map(({ tipo: e, total: t }) => `<span><span class="campana ${l[e].clase}">${p(l[e].etiqueta)}</span><b>${t}</b></span>`).join("") || "<span class=\"vacio\">Sin pedidos.</span>";
+		});
+		let n = Math.max(1, ...Object.values(t).map((e) => e.total));
+		return Object.values(t).sort((e, t) => t.total - e.total).map(({ tipo: e, total: t }) => `<div class="barra"><span class="campana ${l[e].clase}">${p(l[e].etiqueta)}</span><i><em style="width:${t / n * 100}%"></em></i><b>${t}</b></div>`).join("") || "<p class=\"vacio\">Sin pedidos.</p>";
 	}
-	_vistaAdmin(e, t, n, r) {
-		let i = s(e);
+	_vistaAdmin() {
+		let { pedidos: e, usuarios: t, roles: n, sesiones: r } = this._cache, i = s(e), a = e.filter((e) => !String(d(e).codigo || "").startsWith("normal")).length, o = e.filter((e) => x(e.estado) === "entregado").length;
 		return `
       <header>
-        <div><h2>Panel de datos</h2><div class="sub">Pieza Datos · alternativa2 · IndexedDB</div>${this._avisoCampana()}</div>
-        <span class="badge">DATOS B · ADMIN</span>
+        <div><p class="eyebrow">Datos B · IndexedDB</p><h2>Panel de datos</h2><div class="sub">Pedidos, campañas, usuarios y sesiones de la tienda</div>${this._avisoCampana()}</div>
+        <span class="badge">DATOS B</span>
       </header>
       <section class="kpis">
-        <div class="kpi"><span>Pedidos</span><b>${e.length}</b></div>
-        <div class="kpi"><span>Ingresos</span><b style="font-size:1.05rem;line-height:1.35">${i}</b></div>
-        <div class="kpi"><span>Usuarios</span><b>${t.length}</b></div>
-        <div class="kpi"><span>Sesiones</span><b>${r.length}</b></div>
+        <div class="kpi"><span>Pedidos</span><b>${e.length}</b><small>${o} entregados</small></div>
+        <div class="kpi"><span>Ingresos</span><b class="multi">${i}</b></div>
+        <div class="kpi"><span>En campaña</span><b>${a}</b><small>${e.length ? Math.round(a / e.length * 100) : 0} % del total</small></div>
+        <div class="kpi"><span>Usuarios</span><b>${t.length}</b><small>${r.length} sesiones</small></div>
       </section>
+      ${this._buscador("Busca pedido, prenda, cliente, estado, campaña, moneda…")}
       <div class="card">
-        <h3>Pedidos por campaña</h3>
-        <div class="reparto">${this._reparto(e)}</div>
+        <div class="card-cab"><h3>Pedidos</h3><span class="cuenta" data-cuenta></span></div>
+        <div class="tabla"><table>
+          <thead><tr><th>ID</th><th>Prenda</th><th>Estado</th><th>Cliente</th><th>Fecha</th><th>Campaña</th><th class="num">Desc. empleado</th><th>Moneda</th><th class="num">Total</th></tr></thead>
+          <tbody data-filas></tbody>
+        </table></div>
       </div>
-      <div class="card">
-        <h3>Pedidos guardados</h3>
-        <table>
-          <thead><tr><th>ID</th><th>Prenda</th><th>Estado</th><th>Usuario</th><th>Fecha</th><th>Campaña</th><th class="num">Desc. empleado</th><th>Moneda</th><th class="num">Total</th></tr></thead>
-          <tbody>${this._filasPedidos(e, t)}</tbody>
-        </table>
+      <div class="grid2">
+        <div class="card"><div class="card-cab"><h3>Pedidos por campaña</h3></div><div class="barras">${this._reparto(e)}</div></div>
+        <div class="card">
+          <div class="card-cab"><h3>Clientes</h3><span class="cuenta">recibidos de Identidad</span></div>
+          <div class="tabla"><table><thead><tr><th>ID</th><th>Nombre</th><th>Correo</th><th>Rol</th></tr></thead>
+          <tbody data-usuarios></tbody></table></div>
+          <p class="nota">Los correos se muestran ocultos en el panel.</p>
+        </div>
       </div>
       <div class="grid2">
         <div class="card">
-          <h3>Usuarios (recibidos de Identidad)</h3>
-          <table><thead><tr><th>ID</th><th>Nombre</th><th>Email</th><th>Rol</th></tr></thead>
-          <tbody>${t.map((e) => `<tr><td>${p(e.id)}</td><td>${p(e.nombre)}</td><td>${p(e.email)}</td><td><span class="rol">${p(e.rol)}</span></td></tr>`).join("") || "<tr><td colspan=\"4\" class=\"vacio\">Sin usuarios.</td></tr>"}</tbody></table>
+          <div class="card-cab"><h3>Roles y permisos</h3></div>
+          <div class="tabla"><table><thead><tr><th>Rol</th><th>Permisos</th></tr></thead>
+          <tbody>${n.map((e) => `<tr><td><span class="rol">${p(e.nombre)}</span></td><td class="largo">${p((e.permisos || []).join(", "))}</td></tr>`).join("") || "<tr><td colspan=\"2\" class=\"vacio\">Sin roles.</td></tr>"}</tbody></table></div>
         </div>
         <div class="card">
-          <h3>Roles y permisos</h3>
-          <table><thead><tr><th>Rol</th><th>Permisos</th></tr></thead>
-          <tbody>${n.map((e) => `<tr><td><span class="rol">${p(e.nombre)}</span></td><td>${p((e.permisos || []).join(", "))}</td></tr>`).join("") || "<tr><td colspan=\"2\" class=\"vacio\">Sin roles.</td></tr>"}</tbody></table>
+          <div class="card-cab"><h3>Últimas sesiones</h3></div>
+          <div class="tabla"><table><thead><tr><th>#</th><th>Inicio</th><th>Modo</th></tr></thead>
+          <tbody>${r.slice(-5).reverse().map((e) => `<tr><td class="id">${e.id}</td><td>${p(new Date(e.inicio).toLocaleString("es-ES"))}</td><td>${p(e.modo)}</td></tr>`).join("")}</tbody></table></div>
         </div>
       </div>
-      <div class="card">
-        <h3>Sesiones guardadas</h3>
-        <table><thead><tr><th>#</th><th>Inicio</th><th>Modo</th></tr></thead>
-        <tbody>${r.slice(-8).reverse().map((e) => `<tr><td>${e.id}</td><td>${p(new Date(e.inicio).toLocaleString("es-ES"))}</td><td>${p(e.modo)}</td></tr>`).join("")}</tbody></table>
-      </div>
       <div class="acciones">
-        <button data-accion="demo">Simular evento de Compra</button>
-        <button class="sec" data-accion="reset">Restaurar datos de ejemplo</button>
+        <button type="button" data-accion="demo">Simular pedido de Compra</button>
+        <button type="button" class="sec" data-accion="reset">Restaurar datos de ejemplo</button>
       </div>`;
 	}
 };
-customElements.get("ucjc-pedidos") || customElements.define("ucjc-pedidos", h);
-var g = {
+customElements.get("ucjc-pedidos") || customElements.define("ucjc-pedidos", C);
+var w = {
 	nombre: "datos",
-	version: "0.4.1"
+	version: "0.5.0"
 };
-export { l as CAMPANAS, d as campanaDe, u as campanaDeFecha, n as datos, g as default, a as normalizarMoneda };
+export { l as CAMPANAS, d as campanaDe, u as campanaDeFecha, n as datos, w as default, a as normalizarMoneda };

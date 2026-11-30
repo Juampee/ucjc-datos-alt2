@@ -44,6 +44,8 @@ Demo local: `python3 -m http.server 8000` y abrir `http://localhost:8000`.
 
 - `pedidos`: `id, userId, prenda, estado, total, fecha, descuentoEmpleado, moneda, campana`
 
+**v0.5.0:** estilo con los tokens del campus (`presentacion-campus@1`: 0 colores a mano, sin fuente propia), buscador de pedidos y clientes (texto sin tildes + filtro de estado + filtro de campaña, con resaltado), KPIs nuevos, reparto por campaña en barras y correos ocultos en el panel.
+
 **Campaña** (v0.4.0): cada pedido muestra si se hizo en Black Friday, San Valentín, Navidad, Rebajas de enero, Vuelta al campus o en temporada Normal. Detalle en [CONTRATOS.md](CONTRATOS.md).
 - `usuarios` y `roles`: recibidos de Identidad (por seguridad, Identidad nos pasa los datos de usuario).
 - `sesiones`: sesiones guardadas.

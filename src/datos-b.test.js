@@ -1,9 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import mod, { datos, normalizarMoneda, campanaDeFecha, campanaDe } from './ucjc-datos.js';
 
 describe('ucjc-pedidos (Datos B)', () => {
   it('exporta metadatos y API datos', () => {
-    expect(mod).toEqual({ nombre: 'datos', version: '0.4.1' });
+    expect(mod).toEqual({ nombre: 'datos', version: '0.5.0' });
     expect(typeof datos.guardarPedido).toBe('function');
     expect(customElements.get('ucjc-pedidos')).toBeTruthy();
     expect(customElements.get('ucjc-datos')).toBeFalsy();
@@ -33,5 +34,27 @@ describe('ucjc-pedidos (Datos B)', () => {
   it('la campaña guardada en el pedido manda sobre la fecha', () => {
     expect(campanaDe({ fecha: '2026-10-12', campana: { codigo: 'black-friday-2026', etiqueta: 'Black Friday' } }).etiqueta).toBe('Black Friday');
     expect(campanaDe({ fecha: '2026-02-10' }).etiqueta).toBe('San Valentín');
+  });
+});
+
+describe('presentacion-campus@1 y buscador', () => {
+  const fuente = readFileSync('src/ucjc-datos.js', 'utf8');
+  it('ningún color a mano fuera de un valor de reserva, sin forzar y sin fuente propia', () => {
+    fuente.split('\n').forEach((l) => (l.match(/#[0-9a-fA-F]{3,8}\b/g) || []).forEach(() => expect(l).toMatch(/--ucjc-[a-z-]+,\s*#/)));
+    expect(fuente).not.toMatch(/rgba?\(/);
+    expect(fuente.includes('!' + 'important')).toBe(false);
+    expect(fuente).not.toMatch(/system-ui/);
+  });
+  it('el buscador filtra por texto (sin tildes), estado y campaña', () => {
+    const el = document.createElement('ucjc-pedidos');
+    const usuarios = [{ id: 'u1', nombre: 'Ana Ruiz' }, { id: 'u2', nombre: 'Luis Pérez' }];
+    const pedidos = [
+      { id: 'PED-1', userId: 'u1', prenda: 'Taza de graduación', estado: 'entregado', fecha: '2026-02-14' },
+      { id: 'PED-2', userId: 'u2', prenda: 'Sudadera', estado: 'pagado', fecha: '2026-11-27' },
+    ];
+    el._q = 'graduacion'; expect(el.filtrarPedidos(pedidos, usuarios).map((p) => p.id)).toEqual(['PED-1']);
+    el._q = 'luis perez'; expect(el.filtrarPedidos(pedidos, usuarios).map((p) => p.id)).toEqual(['PED-2']);
+    el._q = ''; el._estado = 'pagado'; expect(el.filtrarPedidos(pedidos, usuarios).map((p) => p.id)).toEqual(['PED-2']);
+    el._estado = 'todos'; el._camp = 'san-valentin'; expect(el.filtrarPedidos(pedidos, usuarios).map((p) => p.id)).toEqual(['PED-1']);
   });
 });
