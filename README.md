@@ -44,6 +44,8 @@ Demo local: `python3 -m http.server 8000` y abrir `http://localhost:8000`.
 
 - `pedidos`: `id, userId, prenda, estado, total, fecha, descuentoEmpleado, moneda, campana`
 
+**v0.6.0:** escucha también `pedido-confirmado@2` (moneda y campaña; si llegan @1 y @2 del mismo pedido se guarda uno), cartel de campaña activa con botón para ocultarlo, «Mis pedidos» arriba cuando hay sesión, detalle de productos de cada pedido (desplegable), búsqueda también por producto y moneda del catálogo (`moneda-cambiada@1`).
+
 **v0.5.0:** estilo con los tokens del campus (`presentacion-campus@1`: 0 colores a mano, sin fuente propia), buscador de pedidos y clientes (texto sin tildes + filtro de estado + filtro de campaña, con resaltado), KPIs nuevos, reparto por campaña en barras y correos ocultos en el panel.
 
 **Campaña** (v0.4.0): cada pedido muestra si se hizo en Black Friday, San Valentín, Navidad, Rebajas de enero, Vuelta al campus o en temporada Normal. Detalle en [CONTRATOS.md](CONTRATOS.md).

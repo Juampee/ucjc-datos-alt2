@@ -1,10 +1,11 @@
+import 'fake-indexeddb/auto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import mod, { datos, normalizarMoneda, campanaDeFecha, campanaDe } from './ucjc-datos.js';
 
 describe('ucjc-pedidos (Datos B)', () => {
   it('exporta metadatos y API datos', () => {
-    expect(mod).toEqual({ nombre: 'datos', version: '0.5.0' });
+    expect(mod).toEqual({ nombre: 'datos', version: '0.6.0' });
     expect(typeof datos.guardarPedido).toBe('function');
     expect(customElements.get('ucjc-pedidos')).toBeTruthy();
     expect(customElements.get('ucjc-datos')).toBeFalsy();
@@ -56,5 +57,23 @@ describe('presentacion-campus@1 y buscador', () => {
     el._q = 'luis perez'; expect(el.filtrarPedidos(pedidos, usuarios).map((p) => p.id)).toEqual(['PED-2']);
     el._q = ''; el._estado = 'pagado'; expect(el.filtrarPedidos(pedidos, usuarios).map((p) => p.id)).toEqual(['PED-2']);
     el._estado = 'todos'; el._camp = 'san-valentin'; expect(el.filtrarPedidos(pedidos, usuarios).map((p) => p.id)).toEqual(['PED-1']);
+  });
+});
+
+describe('pedido-confirmado @1 + @2 y detalle', () => {
+  it('un mismo pedido por @1 y @2 se guarda una vez, con la moneda y la campaña del @2', async () => {
+    const el = document.createElement('ucjc-pedidos');
+    document.body.appendChild(el);
+    await new Promise((r) => setTimeout(r, 50));
+    const base = { pedidoId: 'PED-T1', usuarioId: 'u1', creadoEn: '2026-11-28T10:00:00Z', total: 19.98, lineas: [{ productoId: 'prod-102', nombre: 'Sudadera con capucha', precio: 19.98, cantidad: 1 }] };
+    window.dispatchEvent(new CustomEvent('ucjc:compra:pedido-confirmado@1', { detail: base }));
+    await new Promise((r) => setTimeout(r, 50));
+    window.dispatchEvent(new CustomEvent('ucjc:compra:pedido-confirmado@2', { detail: { ...base, moneda: 'USD', 'campaña': 'black-friday-2026' } }));
+    await new Promise((r) => setTimeout(r, 80));
+    const todos = (await datos.todos('pedidos')).filter((p) => p.id === 'PED-T1');
+    expect(todos.length).toBe(1);
+    expect(todos[0].moneda).toBe('USD');
+    expect(todos[0].campana.codigo).toBe('black-friday-2026');
+    expect(todos[0].lineas.length).toBe(1);
   });
 });

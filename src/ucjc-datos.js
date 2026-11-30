@@ -85,13 +85,13 @@ export const datos = {
 async function sembrarSiVacio() {
   if ((await datos.todos('pedidos')).length) return;
   const demo = [
-    { id: 'PED-123', userId: 'u1', prenda: 'Camiseta UCJC', estado: 'en reparto', total: 19.9, fecha: '2026-10-12', descuentoEmpleado: 0 },
-    { id: 'PED-124', userId: 'u2', prenda: 'Sudadera UCJC', estado: 'pagado', moneda: 'USD', total: 39.5, fecha: '2026-10-14', descuentoEmpleado: 10 },
-    { id: 'PED-125', userId: 'u1', prenda: 'Gorra UCJC', estado: 'entregado', total: 12, fecha: '2026-10-20', descuentoEmpleado: 0 },
-    { id: 'PED-126', userId: 'u3', prenda: 'Mochila UCJC', estado: 'preparando', moneda: 'GBP', total: 34, fecha: '2026-10-28', descuentoEmpleado: 15 },
-    { id: 'PED-127', userId: 'u1', prenda: 'Sudadera con capucha', estado: 'pagado', total: 19.98, fecha: '2026-11-27', descuentoEmpleado: 0, campana: { codigo: 'black-friday-2026', etiqueta: 'Black Friday' } },
-    { id: 'PED-128', userId: 'u3', prenda: 'Taza de graduación', estado: 'entregado', total: 9.95, fecha: '2026-02-14', descuentoEmpleado: 0 },
-    { id: 'PED-129', userId: 'u2', prenda: 'Bufanda de punto', estado: 'entregado', moneda: 'USD', total: 16, fecha: '2025-12-20', descuentoEmpleado: 10 },
+    { id: 'PED-123', userId: 'u1', prenda: 'Camiseta UCJC', estado: 'en reparto', total: 19.9, fecha: '2026-10-12', descuentoEmpleado: 0 , lineas: [{ productoId: 'prod-101', nombre: 'Camiseta Técnica UCJC', precio: 19.9, cantidad: 1 }] },
+    { id: 'PED-124', userId: 'u2', prenda: 'Sudadera UCJC', estado: 'pagado', moneda: 'USD', total: 39.5, fecha: '2026-10-14', descuentoEmpleado: 10 , lineas: [{ productoId: 'prod-102', nombre: 'Sudadera con capucha', precio: 39.5, cantidad: 1 }] },
+    { id: 'PED-125', userId: 'u1', prenda: 'Gorra UCJC', estado: 'entregado', total: 12, fecha: '2026-10-20', descuentoEmpleado: 0 , lineas: [{ productoId: 'prod-109', nombre: 'Gorra bordada', precio: 12, cantidad: 1 }] },
+    { id: 'PED-126', userId: 'u3', prenda: 'Mochila UCJC', estado: 'preparando', moneda: 'GBP', total: 34, fecha: '2026-10-28', descuentoEmpleado: 15 , lineas: [{ productoId: 'prod-105', nombre: 'Mochila UCJC', precio: 29.5, cantidad: 1 }, { productoId: 'prod-106', nombre: 'Cuaderno A4', precio: 4.5, cantidad: 1 }] },
+    { id: 'PED-127', userId: 'u1', prenda: 'Sudadera con capucha', estado: 'pagado', total: 19.98, fecha: '2026-11-27', descuentoEmpleado: 0, campana: { codigo: 'black-friday-2026', etiqueta: 'Black Friday' } , lineas: [{ productoId: 'prod-102', nombre: 'Sudadera con capucha', precio: 19.98, cantidad: 1 }] },
+    { id: 'PED-128', userId: 'u3', prenda: 'Taza de graduación', estado: 'entregado', total: 9.95, fecha: '2026-02-14', descuentoEmpleado: 0 , lineas: [{ productoId: 'prod-107', nombre: 'Taza de graduación', precio: 9.95, cantidad: 1 }] },
+    { id: 'PED-129', userId: 'u2', prenda: 'Bufanda de punto', estado: 'entregado', moneda: 'USD', total: 16, fecha: '2025-12-20', descuentoEmpleado: 10 , lineas: [{ productoId: 'prod-113', nombre: 'Bufanda de punto', precio: 16, cantidad: 1 }] },
   ];
   for (const p of demo) await datos.guardar('pedidos', p);
   await datos.guardar('usuarios', { id: 'u1', nombre: 'Ana Ruiz', email: 'ana@ucjc.edu', rol: 'cliente' });
@@ -247,6 +247,27 @@ const ESTILOS = `
   button:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid ${T.bright}; outline-offset:2px; }
   .grid2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:${T.space}; }
   .nota { margin:${sp(.6)} 0 0; font-size:.72rem; color:${T.muted}; }
+  .abrir { width:22px; height:22px; padding:0; margin-right:${sp(.4)}; border-radius:${T.radius}; background:${T.panel}; color:${T.brand}; border:1px solid ${T.edge}; font-size:1rem; line-height:1; transition:transform .25s ${T.ease}, background .2s; vertical-align:middle; }
+  .abrir:hover { background:${T.fog}; }
+  tr.abierta .abrir { transform:rotate(90deg); background:${T.brand}; color:${T.panel}; border-color:${T.brand}; }
+  tr.abierta td { border-bottom-color:transparent; background:${mx(T.bright, 5, T.panel)}; }
+  tr.detalle td { background:${mx(T.bright, 5, T.panel)}; padding:0 ${sp(.7)} ${T.space} ${sp(2.6)}; white-space:normal; }
+  table.lineas { font-size:.8rem; background:${T.panel}; border:1px solid ${T.edge}; border-radius:${T.radius}; }
+  table.lineas th { padding:${sp(.45)} ${sp(.7)}; } table.lineas td { padding:${sp(.45)} ${sp(.7)}; background:${T.panel}; }
+  .cartel { display:flex; justify-content:space-between; align-items:center; gap:${T.space}; flex-wrap:wrap; margin-bottom:${T.space}; padding:${T.spaceLg}; border-radius:${T.radius}; background:${T.ink}; color:${T.panel}; position:relative; overflow:hidden; }
+  .cartel::after { content:""; position:absolute; inset:auto -10% -60% 40%; height:140%; background:radial-gradient(closest-side, ${al(T.bright, 45)}, transparent); pointer-events:none; }
+  .cartel > * { position:relative; z-index:1; }
+  .cartel p { margin:0; }
+  .cartel-eti { font-size:.66rem; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:${mx(T.bright, 50, T.panel)}; }
+  .cartel-tit { font-family:${T.display}; font-weight:800; font-size:1.8rem; line-height:1.1; letter-spacing:-.02em; }
+  .cartel-sub { font-size:.8rem; color:${al(T.panel, 75)}; margin-top:2px; }
+  button.claro { background:transparent; color:${T.panel}; border-color:${al(T.panel, 40)}; }
+  button.claro:hover { background:${T.panel}; color:${T.ink}; border-color:${T.panel}; }
+  .mios { border-left:3px solid ${T.leaf}; }
+  .mios-lista { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:${sp(.6)}; }
+  .mio { display:grid; grid-template-columns:auto 1fr; gap:2px ${sp(.6)}; align-items:center; padding:${sp(.7)}; border:1px solid ${T.edge}; border-radius:${T.radius}; font-size:.8rem; background:${T.fog}; }
+  .mio b { color:${T.brand}; } .mio span:not(.estado) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .mio strong { text-align:right; }
   @container datos (max-width:760px) {
     .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
     .grid2 { grid-template-columns:1fr; }
@@ -274,6 +295,10 @@ class UcjcDatos extends HTMLElement {
     this._onSesion = (e) => this._recibirSesion(e.detail);
     this._campana = null; // campaña activa anunciada por Descubrimiento (campana-cambiada@1)
     this._onCampana = (e) => this._recibirCampana(e.detail);
+    this._onMoneda = (e) => { this._monedaCatalogo = normalizarMoneda(e.detail?.moneda); this.render(); };
+    this._monedaCatalogo = null;
+    this._cartelOculto = false;
+    this._abiertos = new Set(); // pedidos con el detalle desplegado
     this._q = '';            // texto del buscador
     this._estado = 'todos';  // filtro de estado
     this._camp = 'todas';    // filtro de campaña
@@ -292,6 +317,8 @@ class UcjcDatos extends HTMLElement {
       escuchar('ucjc:compra:pedido-confirmado@1', this._onPedido),
       escuchar('ucjc:identidad:sesion-cambiada@1', this._onSesion),
       escuchar('ucjc:descubrimiento:campana-cambiada@1', this._onCampana),
+      escuchar('ucjc:compra:pedido-confirmado@2', this._onPedido),        // propuesto: moneda y campaña
+      escuchar('ucjc:descubrimiento:moneda-cambiada@1', this._onMoneda),  // propuesto, opcional para Datos
     ];
     this._iniciar();
   }
@@ -304,6 +331,7 @@ class UcjcDatos extends HTMLElement {
   /** Descubrimiento → Datos: campana-cambiada@1 (propuesto). Solo marca los pedidos que lleguen mientras esté activa. */
   _recibirCampana(d = {}) {
     this._campana = d.activa && d.etiqueta ? { codigo: String(d.codigo || ''), etiqueta: String(d.etiqueta) } : null;
+    this._cartelOculto = false;
     this.render();
   }
 
@@ -315,21 +343,30 @@ class UcjcDatos extends HTMLElement {
     this.render();
   }
 
-  /** Compra → Datos: pedido-confirmado@1 */
+  /**
+   * Compra → Datos: pedido-confirmado@1 y @2. Si llegan los dos para el mismo pedido, se guarda uno solo:
+   * el @2 aporta la moneda y la campaña.
+   */
   async _recibirPedido(d = {}) {
     if (!d.pedidoId) return;
-    const primera = Array.isArray(d.lineas) && d.lineas[0] ? d.lineas[0].nombre : '—';
+    const lineas = Array.isArray(d.lineas) ? d.lineas : [];
+    const primera = lineas[0] ? lineas[0].nombre + (lineas.length > 1 ? ` y ${lineas.length - 1} más` : '') : '—';
     const fecha = (d.creadoEn || new Date().toISOString()).slice(0, 10);
+    const previo = (await datos.todos('pedidos')).find((p) => p.id === d.pedidoId);
+    const campanaEv = typeof d['campaña'] === 'string' && d['campaña']
+      ? { codigo: d['campaña'], etiqueta: (CAMPANAS[Object.keys(CAMPANAS).find((k) => d['campaña'].startsWith(k))] || { etiqueta: d['campaña'] }).etiqueta }
+      : null;
     await datos.guardarPedido({
       estado: 'pagado',
+      ...previo,
       fecha,
-      campana: this._campana || campanaDeFecha(fecha),
+      campana: campanaEv || previo?.campana || this._campana || campanaDeFecha(fecha),
       id: d.pedidoId,
-      total: d.total ?? 0,
-      moneda: normalizarMoneda(d.moneda),
-      userId: d.usuarioId ?? this._usuarioId ?? null,
+      total: d.total ?? previo?.total ?? 0,
+      moneda: d.moneda ? normalizarMoneda(d.moneda) : (previo?.moneda || 'EUR'),
+      userId: d.usuarioId ?? previo?.userId ?? this._usuarioId ?? null,
       prenda: primera,
-      lineas: d.lineas || [],
+      lineas: lineas.length ? lineas : (previo?.lineas || []),
     });
     this.render();
   }
@@ -382,6 +419,14 @@ class UcjcDatos extends HTMLElement {
       this._pintarResultados();
     }));
     sr.querySelector('[data-campana]')?.addEventListener('change', (e) => { this._camp = e.target.value; this._pintarResultados(); });
+    sr.querySelector('[data-ocultar-cartel]')?.addEventListener('click', () => { this._cartelOculto = true; this.render(); });
+    sr.addEventListener('click', (e) => {
+      const b = e.target.closest?.('[data-abrir]');
+      if (!b) return;
+      const id = b.dataset.abrir;
+      if (this._abiertos.has(id)) this._abiertos.delete(id); else this._abiertos.add(id);
+      this._pintarResultados();
+    });
   }
 
   /** Filtra pedidos por texto (id, prenda, usuario, estado, campaña, moneda, fecha), estado y campaña. */
@@ -394,7 +439,7 @@ class UcjcDatos extends HTMLElement {
       const tipo = Object.keys(CAMPANAS).find((k) => String(c.codigo || '').startsWith(k)) || 'normal';
       if (this._camp !== 'todas' && tipo !== this._camp) return false;
       if (!q) return true;
-      const texto = norm([p.id, p.prenda, nombre(p.userId), p.userId, p.estado, c.etiqueta, normalizarMoneda(p.moneda), p.fecha, p.total].join(' '));
+      const texto = norm([p.id, p.prenda, nombre(p.userId), p.userId, p.estado, c.etiqueta, normalizarMoneda(p.moneda), p.fecha, p.total, ...(p.lineas || []).map((l) => l.nombre)].join(' '));
       return q.split(/\s+/).every((palabra) => texto.includes(palabra));
     });
   }
@@ -477,17 +522,25 @@ class UcjcDatos extends HTMLElement {
   }
 
   _avisoCampana() {
-    return this._campana
-      ? `<div class="camp-activa"><i></i>Campaña activa: <span class="campana ${claseCampana(this._campana)}">${esc(this._campana.etiqueta)}</span></div>`
-      : '';
+    const moneda = this._monedaCatalogo ? `<div class="camp-activa">Catálogo en <span class="moneda">${esc(this._monedaCatalogo)}</span></div>` : '';
+    return moneda;
+  }
+
+  /** Cartel de campaña (campana-cambiada@1, firmado): se muestra mientras la campaña esté activa. */
+  _cartel() {
+    if (!this._campana || this._cartelOculto) return '';
+    return `<div class="cartel" role="status">
+      <div><p class="cartel-eti">Campaña activa</p><p class="cartel-tit">${esc(this._campana.etiqueta)}</p>
+      <p class="cartel-sub">Los pedidos que lleguen ahora se guardan con esta campaña.</p></div>
+      <button type="button" class="sec claro" data-ocultar-cartel>Ocultar cartel</button></div>`;
   }
 
   _filasPedidos(pedidos, usuarios) {
     if (!pedidos.length) return `<tr><td colspan="9" class="vacio">${this._q ? `Ningún pedido coincide con «${esc(this._q)}».` : 'Sin pedidos todavía.'}</td></tr>`;
     const nombre = (id) => usuarios.find((u) => u.id === id)?.nombre ?? '—';
     return pedidos.map((p) => `
-      <tr>
-        <td class="id">${this._resaltar(p.id)}</td>
+      <tr class="${this._abiertos.has(p.id) ? 'abierta' : ''}">
+        <td class="id"><button type="button" class="abrir" data-abrir="${esc(p.id)}" aria-expanded="${this._abiertos.has(p.id)}" aria-label="Ver productos de ${esc(p.id)}">›</button>${this._resaltar(p.id)}</td>
         <td class="largo">${this._resaltar(p.prenda)}</td>
         <td>${this._badge(p.estado)}</td>
         <td>${this._resaltar(nombre(p.userId))}</td>
@@ -496,7 +549,17 @@ class UcjcDatos extends HTMLElement {
         <td class="num">${p.descuentoEmpleado ? esc(p.descuentoEmpleado) + ' %' : '—'}</td>
         <td><span class="moneda">${this._resaltar(normalizarMoneda(p.moneda))}</span></td>
         <td class="num total">${dinero(p.total, p.moneda)}</td>
-      </tr>`).join('');
+      </tr>${this._filaDetalle(p, 9)}`).join('');
+  }
+
+  /** Detalle de productos del pedido (lineas[] de pedido-confirmado). */
+  _filaDetalle(p, cols) {
+    if (!this._abiertos.has(p.id)) return '';
+    const ls = p.lineas || [];
+    const cuerpo = ls.length
+      ? `<table class="lineas"><thead><tr><th>Producto</th><th class="num">Cantidad</th><th class="num">Precio</th><th class="num">Subtotal</th></tr></thead><tbody>${ls.map((l) => `<tr><td>${this._resaltar(l.nombre)}</td><td class="num">${esc(l.cantidad)}</td><td class="num">${dinero(l.precio, p.moneda)}</td><td class="num">${dinero((l.precio || 0) * (l.cantidad || 0), p.moneda)}</td></tr>`).join('')}</tbody></table>`
+      : '<p class="vacio">Sin detalle de productos.</p>';
+    return `<tr class="detalle"><td colspan="${cols}">${cuerpo}</td></tr>`;
   }
 
   _pedidosPropios() {
@@ -508,14 +571,15 @@ class UcjcDatos extends HTMLElement {
 
   _filasPropias(lista) {
     if (!lista.length) return `<tr><td colspan="7" class="vacio">${this._usuarioId ? (this._q ? 'Ningún pedido coincide.' : 'Aún no tienes pedidos.') : 'Inicia sesión para ver tus pedidos.'}</td></tr>`;
-    return lista.map((p) => `<tr><td class="id">${this._resaltar(p.id)}</td><td class="largo">${this._resaltar(p.prenda)}</td><td>${this._badge(p.estado)}</td><td>${this._resaltar(p.fecha)}</td><td>${this._chipCampana(p)}</td><td><span class="moneda">${this._resaltar(normalizarMoneda(p.moneda))}</span></td><td class="num total">${dinero(p.total, p.moneda)}</td></tr>`).join('');
+    return lista.map((p) => `<tr class="${this._abiertos.has(p.id) ? 'abierta' : ''}"><td class="id"><button type="button" class="abrir" data-abrir="${esc(p.id)}" aria-expanded="${this._abiertos.has(p.id)}" aria-label="Ver productos de ${esc(p.id)}">›</button>${this._resaltar(p.id)}</td><td class="largo">${this._resaltar(p.prenda)}</td><td>${this._badge(p.estado)}</td><td>${this._resaltar(p.fecha)}</td><td>${this._chipCampana(p)}</td><td><span class="moneda">${this._resaltar(normalizarMoneda(p.moneda))}</span></td><td class="num total">${dinero(p.total, p.moneda)}</td></tr>${this._filaDetalle(p, 7)}`).join('');
   }
 
   _vistaPedido() {
     const sub = this._usuarioId ? `Pedidos de ${this._usuarioId}` : 'Sin sesión: inicia sesión para ver tus pedidos';
     return `
       <header><div><p class="eyebrow">Datos B</p><h2>Mis pedidos</h2><div class="sub">${esc(sub)}</div>${this._avisoCampana()}</div><span class="badge">DATOS B</span></header>
-      ${this._buscador('Busca por pedido, prenda, estado, campaña…')}
+      ${this._cartel()}
+      ${this._buscador('Busca por pedido, producto, estado, campaña…')}
       <div class="card"><div class="card-cab"><h3>Tus pedidos</h3><span class="cuenta" data-cuenta></span></div>
         <div class="tabla"><table>
           <thead><tr><th>ID</th><th>Prenda</th><th>Estado</th><th>Fecha</th><th>Campaña</th><th>Moneda</th><th class="num">Total</th></tr></thead>
@@ -536,6 +600,16 @@ class UcjcDatos extends HTMLElement {
       || '<p class="vacio">Sin pedidos.</p>';
   }
 
+  /** Con sesión iniciada, el panel enseña arriba los pedidos de esa persona (lo que hace Datos A, y más). */
+  _misPedidosResumen(pedidos, usuarios) {
+    if (!this._usuarioId) return '';
+    const mios = pedidos.filter((p) => p.userId === this._usuarioId);
+    const nombre = usuarios.find((u) => u.id === this._usuarioId)?.nombre || this._usuarioId;
+    return `<div class="card mios"><div class="card-cab"><h3>Mis pedidos · ${esc(nombre)}</h3><span class="cuenta">${mios.length} pedido${mios.length === 1 ? '' : 's'}</span></div>
+      ${mios.length ? `<div class="mios-lista">${mios.slice(0, 4).map((p) => `<div class="mio"><b>${esc(p.id)}</b><span>${esc(p.prenda)}</span>${this._badge(p.estado)}<strong>${dinero(p.total, p.moneda)}</strong></div>`).join('')}</div>` : '<p class="vacio">Aún no hay pedidos confirmados para este usuario.</p>'}
+    </div>`;
+  }
+
   _vistaAdmin() {
     const { pedidos, usuarios, roles, sesiones } = this._cache;
     const ingresos = ingresosPorMoneda(pedidos);
@@ -546,6 +620,8 @@ class UcjcDatos extends HTMLElement {
         <div><p class="eyebrow">Datos B · IndexedDB</p><h2>Panel de datos</h2><div class="sub">Pedidos, campañas, usuarios y sesiones de la tienda</div>${this._avisoCampana()}</div>
         <span class="badge">DATOS B</span>
       </header>
+      ${this._cartel()}
+      ${this._misPedidosResumen(pedidos, usuarios)}
       <section class="kpis">
         <div class="kpi"><span>Pedidos</span><b>${pedidos.length}</b><small>${entregados} entregados</small></div>
         <div class="kpi"><span>Ingresos</span><b class="multi">${ingresos}</b></div>
@@ -590,4 +666,4 @@ class UcjcDatos extends HTMLElement {
 
 if (!customElements.get('ucjc-pedidos')) customElements.define('ucjc-pedidos', UcjcDatos);
 
-export default { nombre: 'datos', version: '0.5.0' };
+export default { nombre: 'datos', version: '0.6.0' };

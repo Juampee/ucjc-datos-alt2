@@ -44,7 +44,13 @@ async function r() {
 				estado: "en reparto",
 				total: 19.9,
 				fecha: "2026-10-12",
-				descuentoEmpleado: 0
+				descuentoEmpleado: 0,
+				lineas: [{
+					productoId: "prod-101",
+					nombre: "Camiseta Técnica UCJC",
+					precio: 19.9,
+					cantidad: 1
+				}]
 			},
 			{
 				id: "PED-124",
@@ -54,7 +60,13 @@ async function r() {
 				moneda: "USD",
 				total: 39.5,
 				fecha: "2026-10-14",
-				descuentoEmpleado: 10
+				descuentoEmpleado: 10,
+				lineas: [{
+					productoId: "prod-102",
+					nombre: "Sudadera con capucha",
+					precio: 39.5,
+					cantidad: 1
+				}]
 			},
 			{
 				id: "PED-125",
@@ -63,7 +75,13 @@ async function r() {
 				estado: "entregado",
 				total: 12,
 				fecha: "2026-10-20",
-				descuentoEmpleado: 0
+				descuentoEmpleado: 0,
+				lineas: [{
+					productoId: "prod-109",
+					nombre: "Gorra bordada",
+					precio: 12,
+					cantidad: 1
+				}]
 			},
 			{
 				id: "PED-126",
@@ -73,7 +91,18 @@ async function r() {
 				moneda: "GBP",
 				total: 34,
 				fecha: "2026-10-28",
-				descuentoEmpleado: 15
+				descuentoEmpleado: 15,
+				lineas: [{
+					productoId: "prod-105",
+					nombre: "Mochila UCJC",
+					precio: 29.5,
+					cantidad: 1
+				}, {
+					productoId: "prod-106",
+					nombre: "Cuaderno A4",
+					precio: 4.5,
+					cantidad: 1
+				}]
 			},
 			{
 				id: "PED-127",
@@ -86,7 +115,13 @@ async function r() {
 				campana: {
 					codigo: "black-friday-2026",
 					etiqueta: "Black Friday"
-				}
+				},
+				lineas: [{
+					productoId: "prod-102",
+					nombre: "Sudadera con capucha",
+					precio: 19.98,
+					cantidad: 1
+				}]
 			},
 			{
 				id: "PED-128",
@@ -95,7 +130,13 @@ async function r() {
 				estado: "entregado",
 				total: 9.95,
 				fecha: "2026-02-14",
-				descuentoEmpleado: 0
+				descuentoEmpleado: 0,
+				lineas: [{
+					productoId: "prod-107",
+					nombre: "Taza de graduación",
+					precio: 9.95,
+					cantidad: 1
+				}]
 			},
 			{
 				id: "PED-129",
@@ -105,7 +146,13 @@ async function r() {
 				moneda: "USD",
 				total: 16,
 				fecha: "2025-12-20",
-				descuentoEmpleado: 10
+				descuentoEmpleado: 10,
+				lineas: [{
+					productoId: "prod-113",
+					nombre: "Bufanda de punto",
+					precio: 16,
+					cantidad: 1
+				}]
 			}
 		]) await n.guardar("pedidos", e);
 		await n.guardar("usuarios", {
@@ -284,6 +331,27 @@ var h = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, g = (e, t, n) =
   button:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid ${m.bright}; outline-offset:2px; }
   .grid2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:${m.space}; }
   .nota { margin:${_(.6)} 0 0; font-size:.72rem; color:${m.muted}; }
+  .abrir { width:22px; height:22px; padding:0; margin-right:${_(.4)}; border-radius:${m.radius}; background:${m.panel}; color:${m.brand}; border:1px solid ${m.edge}; font-size:1rem; line-height:1; transition:transform .25s ${m.ease}, background .2s; vertical-align:middle; }
+  .abrir:hover { background:${m.fog}; }
+  tr.abierta .abrir { transform:rotate(90deg); background:${m.brand}; color:${m.panel}; border-color:${m.brand}; }
+  tr.abierta td { border-bottom-color:transparent; background:${g(m.bright, 5, m.panel)}; }
+  tr.detalle td { background:${g(m.bright, 5, m.panel)}; padding:0 ${_(.7)} ${m.space} ${_(2.6)}; white-space:normal; }
+  table.lineas { font-size:.8rem; background:${m.panel}; border:1px solid ${m.edge}; border-radius:${m.radius}; }
+  table.lineas th { padding:${_(.45)} ${_(.7)}; } table.lineas td { padding:${_(.45)} ${_(.7)}; background:${m.panel}; }
+  .cartel { display:flex; justify-content:space-between; align-items:center; gap:${m.space}; flex-wrap:wrap; margin-bottom:${m.space}; padding:${m.spaceLg}; border-radius:${m.radius}; background:${m.ink}; color:${m.panel}; position:relative; overflow:hidden; }
+  .cartel::after { content:""; position:absolute; inset:auto -10% -60% 40%; height:140%; background:radial-gradient(closest-side, ${h(m.bright, 45)}, transparent); pointer-events:none; }
+  .cartel > * { position:relative; z-index:1; }
+  .cartel p { margin:0; }
+  .cartel-eti { font-size:.66rem; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:${g(m.bright, 50, m.panel)}; }
+  .cartel-tit { font-family:${m.display}; font-weight:800; font-size:1.8rem; line-height:1.1; letter-spacing:-.02em; }
+  .cartel-sub { font-size:.8rem; color:${h(m.panel, 75)}; margin-top:2px; }
+  button.claro { background:transparent; color:${m.panel}; border-color:${h(m.panel, 40)}; }
+  button.claro:hover { background:${m.panel}; color:${m.ink}; border-color:${m.panel}; }
+  .mios { border-left:3px solid ${m.leaf}; }
+  .mios-lista { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:${_(.6)}; }
+  .mio { display:grid; grid-template-columns:auto 1fr; gap:2px ${_(.6)}; align-items:center; padding:${_(.7)}; border:1px solid ${m.edge}; border-radius:${m.radius}; font-size:.8rem; background:${m.fog}; }
+  .mio b { color:${m.brand}; } .mio span:not(.estado) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .mio strong { text-align:right; }
   @container datos (max-width:760px) {
     .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
     .grid2 { grid-template-columns:1fr; }
@@ -303,7 +371,9 @@ var h = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, g = (e, t, n) =
 		return ["modo", "pedido-id"];
 	}
 	constructor() {
-		super(), this.attachShadow({ mode: "open" }), this._usuarioId = null, this._onPedido = (e) => this._recibirPedido(e.detail), this._onSesion = (e) => this._recibirSesion(e.detail), this._campana = null, this._onCampana = (e) => this._recibirCampana(e.detail), this._q = "", this._estado = "todos", this._camp = "todas", this._cache = null;
+		super(), this.attachShadow({ mode: "open" }), this._usuarioId = null, this._onPedido = (e) => this._recibirPedido(e.detail), this._onSesion = (e) => this._recibirSesion(e.detail), this._campana = null, this._onCampana = (e) => this._recibirCampana(e.detail), this._onMoneda = (e) => {
+			this._monedaCatalogo = a(e.detail?.moneda), this.render();
+		}, this._monedaCatalogo = null, this._cartelOculto = !1, this._abiertos = /* @__PURE__ */ new Set(), this._q = "", this._estado = "todos", this._camp = "todas", this._cache = null;
 	}
 	connectedCallback() {
 		window.ucjcCampus?.version !== "1" && console.warn("[datos] sin campus: se usan los valores de reserva");
@@ -311,7 +381,9 @@ var h = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, g = (e, t, n) =
 		this._bajas = [
 			e("ucjc:compra:pedido-confirmado@1", this._onPedido),
 			e("ucjc:identidad:sesion-cambiada@1", this._onSesion),
-			e("ucjc:descubrimiento:campana-cambiada@1", this._onCampana)
+			e("ucjc:descubrimiento:campana-cambiada@1", this._onCampana),
+			e("ucjc:compra:pedido-confirmado@2", this._onPedido),
+			e("ucjc:descubrimiento:moneda-cambiada@1", this._onMoneda)
 		], this._iniciar();
 	}
 	disconnectedCallback() {
@@ -321,7 +393,7 @@ var h = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, g = (e, t, n) =
 		this._campana = e.activa && e.etiqueta ? {
 			codigo: String(e.codigo || ""),
 			etiqueta: String(e.etiqueta)
-		} : null, this.render();
+		} : null, this._cartelOculto = !1, this.render();
 	}
 	attributeChangedCallback() {
 		this.isConnected && this.render();
@@ -334,17 +406,21 @@ var h = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, g = (e, t, n) =
 	}
 	async _recibirPedido(e = {}) {
 		if (!e.pedidoId) return;
-		let t = Array.isArray(e.lineas) && e.lineas[0] ? e.lineas[0].nombre : "—", r = (e.creadoEn || (/* @__PURE__ */ new Date()).toISOString()).slice(0, 10);
+		let t = Array.isArray(e.lineas) ? e.lineas : [], r = t[0] ? t[0].nombre + (t.length > 1 ? ` y ${t.length - 1} más` : "") : "—", i = (e.creadoEn || (/* @__PURE__ */ new Date()).toISOString()).slice(0, 10), o = (await n.todos("pedidos")).find((t) => t.id === e.pedidoId), s = typeof e.campaña == "string" && e.campaña ? {
+			codigo: e.campaña,
+			etiqueta: (l[Object.keys(l).find((t) => e.campaña.startsWith(t))] || { etiqueta: e.campaña }).etiqueta
+		} : null;
 		await n.guardarPedido({
 			estado: "pagado",
-			fecha: r,
-			campana: this._campana || u(r),
+			...o,
+			fecha: i,
+			campana: s || o?.campana || this._campana || u(i),
 			id: e.pedidoId,
-			total: e.total ?? 0,
-			moneda: a(e.moneda),
-			userId: e.usuarioId ?? this._usuarioId ?? null,
-			prenda: t,
-			lineas: e.lineas || []
+			total: e.total ?? o?.total ?? 0,
+			moneda: e.moneda ? a(e.moneda) : o?.moneda || "EUR",
+			userId: e.usuarioId ?? o?.userId ?? this._usuarioId ?? null,
+			prenda: r,
+			lineas: t.length ? t : o?.lineas || []
 		}), this.render();
 	}
 	async _recibirSesion(e = {}) {
@@ -389,6 +465,13 @@ var h = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, g = (e, t, n) =
 			this._estado = t.dataset.estado, e.querySelectorAll("[data-estado]").forEach((e) => e.setAttribute("aria-pressed", String(e === t))), this._pintarResultados();
 		})), e.querySelector("[data-campana]")?.addEventListener("change", (e) => {
 			this._camp = e.target.value, this._pintarResultados();
+		}), e.querySelector("[data-ocultar-cartel]")?.addEventListener("click", () => {
+			this._cartelOculto = !0, this.render();
+		}), e.addEventListener("click", (e) => {
+			let t = e.target.closest?.("[data-abrir]");
+			if (!t) return;
+			let n = t.dataset.abrir;
+			this._abiertos.has(n) ? this._abiertos.delete(n) : this._abiertos.add(n), this._pintarResultados();
 		});
 	}
 	filtrarPedidos(e, t) {
@@ -407,7 +490,8 @@ var h = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, g = (e, t, n) =
 				t.etiqueta,
 				a(e.moneda),
 				e.fecha,
-				e.total
+				e.total,
+				...(e.lineas || []).map((e) => e.nombre)
 			].join(" "));
 			return n.split(/\s+/).every((e) => o.includes(e));
 		});
@@ -488,14 +572,20 @@ var h = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, g = (e, t, n) =
 		return `<span class="campana ${f(t)}">${this._resaltar(t.etiqueta)}</span>`;
 	}
 	_avisoCampana() {
-		return this._campana ? `<div class="camp-activa"><i></i>Campaña activa: <span class="campana ${f(this._campana)}">${p(this._campana.etiqueta)}</span></div>` : "";
+		return this._monedaCatalogo ? `<div class="camp-activa">Catálogo en <span class="moneda">${p(this._monedaCatalogo)}</span></div>` : "";
+	}
+	_cartel() {
+		return !this._campana || this._cartelOculto ? "" : `<div class="cartel" role="status">
+      <div><p class="cartel-eti">Campaña activa</p><p class="cartel-tit">${p(this._campana.etiqueta)}</p>
+      <p class="cartel-sub">Los pedidos que lleguen ahora se guardan con esta campaña.</p></div>
+      <button type="button" class="sec claro" data-ocultar-cartel>Ocultar cartel</button></div>`;
 	}
 	_filasPedidos(e, t) {
 		if (!e.length) return `<tr><td colspan="9" class="vacio">${this._q ? `Ningún pedido coincide con «${p(this._q)}».` : "Sin pedidos todavía."}</td></tr>`;
 		let n = (e) => t.find((t) => t.id === e)?.nombre ?? "—";
 		return e.map((e) => `
-      <tr>
-        <td class="id">${this._resaltar(e.id)}</td>
+      <tr class="${this._abiertos.has(e.id) ? "abierta" : ""}">
+        <td class="id"><button type="button" class="abrir" data-abrir="${p(e.id)}" aria-expanded="${this._abiertos.has(e.id)}" aria-label="Ver productos de ${p(e.id)}">›</button>${this._resaltar(e.id)}</td>
         <td class="largo">${this._resaltar(e.prenda)}</td>
         <td>${this._badge(e.estado)}</td>
         <td>${this._resaltar(n(e.userId))}</td>
@@ -504,19 +594,25 @@ var h = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, g = (e, t, n) =
         <td class="num">${e.descuentoEmpleado ? p(e.descuentoEmpleado) + " %" : "—"}</td>
         <td><span class="moneda">${this._resaltar(a(e.moneda))}</span></td>
         <td class="num total">${o(e.total, e.moneda)}</td>
-      </tr>`).join("");
+      </tr>${this._filaDetalle(e, 9)}`).join("");
+	}
+	_filaDetalle(e, t) {
+		if (!this._abiertos.has(e.id)) return "";
+		let n = e.lineas || [];
+		return `<tr class="detalle"><td colspan="${t}">${n.length ? `<table class="lineas"><thead><tr><th>Producto</th><th class="num">Cantidad</th><th class="num">Precio</th><th class="num">Subtotal</th></tr></thead><tbody>${n.map((t) => `<tr><td>${this._resaltar(t.nombre)}</td><td class="num">${p(t.cantidad)}</td><td class="num">${o(t.precio, e.moneda)}</td><td class="num">${o((t.precio || 0) * (t.cantidad || 0), e.moneda)}</td></tr>`).join("")}</tbody></table>` : "<p class=\"vacio\">Sin detalle de productos.</p>"}</td></tr>`;
 	}
 	_pedidosPropios() {
 		let { pedidos: e } = this._cache, t = this.getAttribute("pedido-id");
 		return t ? e.filter((e) => e.id === `PED-${t}` || e.id === `#${t}` || e.id === t) : this._usuarioId ? e.filter((e) => e.userId === this._usuarioId) : [];
 	}
 	_filasPropias(e) {
-		return e.length ? e.map((e) => `<tr><td class="id">${this._resaltar(e.id)}</td><td class="largo">${this._resaltar(e.prenda)}</td><td>${this._badge(e.estado)}</td><td>${this._resaltar(e.fecha)}</td><td>${this._chipCampana(e)}</td><td><span class="moneda">${this._resaltar(a(e.moneda))}</span></td><td class="num total">${o(e.total, e.moneda)}</td></tr>`).join("") : `<tr><td colspan="7" class="vacio">${this._usuarioId ? this._q ? "Ningún pedido coincide." : "Aún no tienes pedidos." : "Inicia sesión para ver tus pedidos."}</td></tr>`;
+		return e.length ? e.map((e) => `<tr class="${this._abiertos.has(e.id) ? "abierta" : ""}"><td class="id"><button type="button" class="abrir" data-abrir="${p(e.id)}" aria-expanded="${this._abiertos.has(e.id)}" aria-label="Ver productos de ${p(e.id)}">›</button>${this._resaltar(e.id)}</td><td class="largo">${this._resaltar(e.prenda)}</td><td>${this._badge(e.estado)}</td><td>${this._resaltar(e.fecha)}</td><td>${this._chipCampana(e)}</td><td><span class="moneda">${this._resaltar(a(e.moneda))}</span></td><td class="num total">${o(e.total, e.moneda)}</td></tr>${this._filaDetalle(e, 7)}`).join("") : `<tr><td colspan="7" class="vacio">${this._usuarioId ? this._q ? "Ningún pedido coincide." : "Aún no tienes pedidos." : "Inicia sesión para ver tus pedidos."}</td></tr>`;
 	}
 	_vistaPedido() {
 		return `
       <header><div><p class="eyebrow">Datos B</p><h2>Mis pedidos</h2><div class="sub">${p(this._usuarioId ? `Pedidos de ${this._usuarioId}` : "Sin sesión: inicia sesión para ver tus pedidos")}</div>${this._avisoCampana()}</div><span class="badge">DATOS B</span></header>
-      ${this._buscador("Busca por pedido, prenda, estado, campaña…")}
+      ${this._cartel()}
+      ${this._buscador("Busca por pedido, producto, estado, campaña…")}
       <div class="card"><div class="card-cab"><h3>Tus pedidos</h3><span class="cuenta" data-cuenta></span></div>
         <div class="tabla"><table>
           <thead><tr><th>ID</th><th>Prenda</th><th>Estado</th><th>Fecha</th><th>Campaña</th><th>Moneda</th><th class="num">Total</th></tr></thead>
@@ -535,6 +631,13 @@ var h = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, g = (e, t, n) =
 		let n = Math.max(1, ...Object.values(t).map((e) => e.total));
 		return Object.values(t).sort((e, t) => t.total - e.total).map(({ tipo: e, total: t }) => `<div class="barra"><span class="campana ${l[e].clase}">${p(l[e].etiqueta)}</span><i><em style="width:${t / n * 100}%"></em></i><b>${t}</b></div>`).join("") || "<p class=\"vacio\">Sin pedidos.</p>";
 	}
+	_misPedidosResumen(e, t) {
+		if (!this._usuarioId) return "";
+		let n = e.filter((e) => e.userId === this._usuarioId);
+		return `<div class="card mios"><div class="card-cab"><h3>Mis pedidos · ${p(t.find((e) => e.id === this._usuarioId)?.nombre || this._usuarioId)}</h3><span class="cuenta">${n.length} pedido${n.length === 1 ? "" : "s"}</span></div>
+      ${n.length ? `<div class="mios-lista">${n.slice(0, 4).map((e) => `<div class="mio"><b>${p(e.id)}</b><span>${p(e.prenda)}</span>${this._badge(e.estado)}<strong>${o(e.total, e.moneda)}</strong></div>`).join("")}</div>` : "<p class=\"vacio\">Aún no hay pedidos confirmados para este usuario.</p>"}
+    </div>`;
+	}
 	_vistaAdmin() {
 		let { pedidos: e, usuarios: t, roles: n, sesiones: r } = this._cache, i = s(e), a = e.filter((e) => !String(d(e).codigo || "").startsWith("normal")).length, o = e.filter((e) => x(e.estado) === "entregado").length;
 		return `
@@ -542,6 +645,8 @@ var h = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, g = (e, t, n) =
         <div><p class="eyebrow">Datos B · IndexedDB</p><h2>Panel de datos</h2><div class="sub">Pedidos, campañas, usuarios y sesiones de la tienda</div>${this._avisoCampana()}</div>
         <span class="badge">DATOS B</span>
       </header>
+      ${this._cartel()}
+      ${this._misPedidosResumen(e, t)}
       <section class="kpis">
         <div class="kpi"><span>Pedidos</span><b>${e.length}</b><small>${o} entregados</small></div>
         <div class="kpi"><span>Ingresos</span><b class="multi">${i}</b></div>
@@ -586,6 +691,6 @@ var h = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, g = (e, t, n) =
 customElements.get("ucjc-pedidos") || customElements.define("ucjc-pedidos", C);
 var w = {
 	nombre: "datos",
-	version: "0.5.0"
+	version: "0.6.0"
 };
 export { l as CAMPANAS, d as campanaDe, u as campanaDeFecha, n as datos, w as default, a as normalizarMoneda };
