@@ -6,13 +6,53 @@ Implementación **alternativa2** de la pieza **Datos** (compite en A/B testing c
 
 | # | Integrante |
 |---|------------|
-| 1 | Juan Pedro Fabo…  |
-| 2 | Pablo bLANCO |
+| 1 | Juan Pedro Faba Prados |
+| 2 | Pablo Blanco |
 | 3 | Gonzalo Civera |
 
-**Responsable:** Juan Pedro Fabo…
+**Responsable:** Juan Pedro Faba Prados
 
 **Custom element:** `<ucjc-pedidos>`
+
+## Versión actual: v0.7.0
+
+`remote.js`: https://juampee.github.io/ucjc-datos-alt2/v0.7.0/remote.js
+
+Shell `v0.3.16` · contratos `v0.2.16` · 26 tests (`npm test`).
+
+### Qué manda
+
+| Evento | Cuándo |
+| --- | --- |
+| `ucjc:datos:lista-pedidos-cambiada@1` `{ usuarioId, totalPedidos, ultimoPedidoId, momento }` | Al cargar la pieza (y otra vez cuando se monta una pieza que llega tarde, como Compra), al iniciar sesión, al cerrar sesión (`usuarioId: null`, `0`, `null`), al recibir un pedido confirmado y al pulsar «Actualizar lista». |
+
+### Qué escucha y qué se ve
+
+| Evento | Reacción visible |
+| --- | --- |
+| `ucjc:identidad:sesion-cambiada@1` | «Mis pedidos» con los pedidos de esa persona. Al cerrar sesión la lista queda **vacía** («Sesión cerrada: la lista está vacía») y se cierran los detalles y la búsqueda. |
+| `ucjc:compra:pedido-confirmado@1` y `@2` | El pedido se guarda una sola vez (el `@2` aporta moneda y campaña), sale el primero y se anuncia la lista. |
+| `ucjc:descubrimiento:campana-cambiada@1` | Cartel de campaña activa; los pedidos nuevos se guardan con esa campaña. |
+| `ucjc:descubrimiento:moneda-cambiada@1` | «Catálogo en USD» bajo el título. |
+| `ucjc:compra:carrito-cambiado@1` | Aviso «Tienes un carrito sin terminar · 2 unidades»; desaparece con el carrito vacío. |
+| `ucjc:identidad:preferencias-cambiadas@1` | Textos en español o inglés (otro idioma: inglés con sus fechas), fechas e importes al estilo del idioma, y modo compacto. |
+| `ucjc:descubrimiento:seleccion-cambiada@1` | «Estás mirando Gorra bordada · Ya lo pediste en PED-125» (sin sesión: en cuántos pedidos de la tienda está). Se quita al cerrar la ficha. |
+| `ucjc:compra:checkout-iniciado@1` | Aviso «Pedido en curso · 2 unidades · 39,98 US$» hasta que llega el pedido confirmado o se vacía el carrito. |
+
+Todo se emite con `ucjcCampus.emitir` y se escucha con `ucjcCampus.escuchar`, así que se ve en la consola como `[evento ucjc]`. `disconnectedCallback` quita todos los oyentes.
+
+### Tests (uno o más por evento)
+
+`src/datos-b.contratos.test.js` (17) y `src/datos-b.test.js` (9): campos exactos de la lista, lista vacía tras cerrar sesión (en el panel y en «Mis pedidos»), pedido nuevo, botón actualizar, carrito, idioma y densidad, selección con y sin sesión, checkout, @1 + @2 sin duplicados aunque lleguen a la vez, campus sin colores a mano y desmontaje.
+
+### Lo que no ha dado tiempo
+
+- Los textos solo están en español e inglés; otros idiomas usan inglés con su formato de fecha.
+- El panel de administración sigue visible sin sesión (los correos van ocultos).
+
+### Historial
+
+- **v0.7.0:** los cinco contratos del 09/12; «Mis pedidos» siempre arriba y vacío al cerrar sesión; cola de escritura para que `@1` y `@2` no se pisen; el pedido nuevo sale el primero y se actualizan las demás copias de la pieza sin recargar.
 
 ## Qué POSEE la pieza
 

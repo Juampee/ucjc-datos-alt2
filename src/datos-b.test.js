@@ -5,7 +5,7 @@ import mod, { datos, normalizarMoneda, campanaDeFecha, campanaDe } from './ucjc-
 
 describe('ucjc-pedidos (Datos B)', () => {
   it('exporta metadatos y API datos', () => {
-    expect(mod).toEqual({ nombre: 'datos', version: '0.6.0' });
+    expect(mod).toEqual({ nombre: 'datos', version: '0.7.0' });
     expect(typeof datos.guardarPedido).toBe('function');
     expect(customElements.get('ucjc-pedidos')).toBeTruthy();
     expect(customElements.get('ucjc-datos')).toBeFalsy();
@@ -75,5 +75,34 @@ describe('pedido-confirmado @1 + @2 y detalle', () => {
     expect(todos[0].moneda).toBe('USD');
     expect(todos[0].campana.codigo).toBe('black-friday-2026');
     expect(todos[0].lineas.length).toBe(1);
+  });
+
+  it('@1 y @2 a la vez (mismo instante) no se pisan: gana la moneda y campaña del @2', async () => {
+    const el = document.createElement('ucjc-pedidos');
+    document.body.appendChild(el);
+    await new Promise((r) => setTimeout(r, 50));
+    const base = { pedidoId: 'PED-T2', usuarioId: 'u1', creadoEn: '2026-11-29T10:00:00Z', total: 30, lineas: [{ productoId: 'prod-102', nombre: 'Sudadera', precio: 30, cantidad: 1 }] };
+    window.dispatchEvent(new CustomEvent('ucjc:compra:pedido-confirmado@2', { detail: { ...base, moneda: 'GBP', 'campaña': 'black-friday-2026' } }));
+    window.dispatchEvent(new CustomEvent('ucjc:compra:pedido-confirmado@1', { detail: base }));
+    await new Promise((r) => setTimeout(r, 150));
+    const todos = (await datos.todos('pedidos')).filter((p) => p.id === 'PED-T2');
+    expect(todos.length).toBe(1);
+    expect(todos[0].moneda).toBe('GBP');
+    expect(todos[0].campana.codigo).toBe('black-friday-2026');
+  });
+
+  it('el pedido nuevo sale arriba y se ve en todas las copias de la pieza sin recargar', async () => {
+    const a = document.createElement('ucjc-pedidos');
+    const b = document.createElement('ucjc-pedidos');
+    b.setAttribute('modo', 'pedido');
+    document.body.append(a, b);
+    await new Promise((r) => setTimeout(r, 80));
+    window.dispatchEvent(new CustomEvent('ucjc:identidad:sesion-cambiada@1', { detail: { autenticado: true, usuario: { id: 'u-nuevo', email: 'n@ucjc.edu', nombre: 'Nuevo' }, momento: new Date().toISOString() } }));
+    await new Promise((r) => setTimeout(r, 80));
+    window.dispatchEvent(new CustomEvent('ucjc:compra:pedido-confirmado@1', { detail: { pedidoId: 'PED-NUEVO', usuarioId: 'u-nuevo', creadoEn: new Date().toISOString(), total: 12, lineas: [{ productoId: 'prod-109', nombre: 'Gorra bordada', precio: 12, cantidad: 1 }] } }));
+    await new Promise((r) => setTimeout(r, 200));
+    const primera = a.shadowRoot.querySelector('[data-filas] tr .id');
+    expect(primera?.textContent).toContain('PED-NUEVO');
+    expect(b.shadowRoot.textContent).toContain('PED-NUEVO');
   });
 });

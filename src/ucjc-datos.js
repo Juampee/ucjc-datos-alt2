@@ -25,8 +25,10 @@ const DB_VERSION = 1;
 
 /* ------------------------------ Base de datos ----------------------------- */
 
+let _dbPromesa = null;
 function abrirDB() {
-  return new Promise((resolve, reject) => {
+  if (_dbPromesa) return _dbPromesa;
+  _dbPromesa = new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
@@ -44,10 +46,21 @@ function abrirDB() {
         db.createObjectStore('sesiones', { keyPath: 'id', autoIncrement: true });
       }
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      // Si otra pestaña actualiza o cierra la base, se vuelve a abrir en la siguiente operación.
+      db.onversionchange = () => { db.close(); _dbPromesa = null; };
+      db.onclose = () => { _dbPromesa = null; };
+      resolve(db);
+    };
+    req.onerror = () => { _dbPromesa = null; reject(req.error); };
   });
+  return _dbPromesa;
 }
+
+/** Cola única de escrituras: pedido-confirmado@1 y @2 llegan casi a la vez y no deben pisarse. */
+let _cola = Promise.resolve();
+const enCola = (fn) => { const r = _cola.then(fn); _cola = r.catch(() => {}); return r; };
 
 async function tx(store, modo, fn) {
   const db = await abrirDB();
@@ -75,7 +88,7 @@ export const datos = {
 
   /** guardar_pedido(pedido) */
   async guardarPedido(pedido) {
-    const p = { descuentoEmpleado: 0, ...pedido };
+    const p = { descuentoEmpleado: 0, creadoEn: pedido.creadoEn || new Date().toISOString(), ...pedido };
     await this.guardar('pedidos', p);
     return p;
   },
@@ -110,8 +123,11 @@ export const normalizarMoneda = (m) => {
   const c = String(m ?? '').trim().toUpperCase();
   return MONEDAS.includes(c) ? c : 'EUR';
 };
-const dinero = (n, moneda) =>
-  Number(n || 0).toLocaleString('es-ES', { style: 'currency', currency: normalizarMoneda(moneda) });
+let formatoLocal = 'es-ES'; // cambia con preferencias-cambiadas@1
+const dinero = (n, moneda) => {
+  try { return Number(n || 0).toLocaleString(formatoLocal, { style: 'currency', currency: normalizarMoneda(moneda) }); }
+  catch { return Number(n || 0).toLocaleString('es-ES', { style: 'currency', currency: normalizarMoneda(moneda) }); }
+};
 /** Suma por moneda (no se mezclan monedas distintas): una línea por moneda. */
 const ingresosPorMoneda = (pedidos) => {
   const t = {};
@@ -268,6 +284,30 @@ const ESTILOS = `
   .mio { display:grid; grid-template-columns:auto 1fr; gap:2px ${sp(.6)}; align-items:center; padding:${sp(.7)}; border:1px solid ${T.edge}; border-radius:${T.radius}; font-size:.8rem; background:${T.fog}; }
   .mio b { color:${T.brand}; } .mio span:not(.estado) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .mio strong { text-align:right; }
+  .mio small { grid-column:1 / -1; color:${T.muted}; font-size:.72rem; }
+  .card-cab h3 { margin-right:auto; }
+  button.mini { padding:${sp(.35)} ${sp(.7)}; font-size:.74rem; }
+  .avisos { display:grid; gap:${sp(.5)}; margin-bottom:${T.space}; }
+  .aviso { display:flex; align-items:center; gap:${sp(.8)}; padding:${sp(.8)} ${sp(1.1)}; border-radius:${T.radius}; border:1px solid ${T.edge}; background:${T.panel}; animation:entra .35s ${T.ease} both; }
+  .aviso div { display:grid; gap:1px; min-width:0; }
+  .aviso b { font-size:.86rem; } .aviso small { color:${T.muted}; font-size:.76rem; }
+  .aviso svg { flex:none; }
+  .a-carrito { border-left:3px solid ${T.bright}; } .a-carrito svg { color:${T.bright}; }
+  .a-curso { border-left:3px solid ${T.warn}; background:${mx(T.warn, 6, T.panel)}; }
+  .a-sel { border-left:3px solid ${T.leaf}; } .a-sel svg { color:${T.leaf}; }
+  .punto { flex:none; width:10px; height:10px; border-radius:50%; background:${T.warn}; box-shadow:0 0 0 0 ${al(T.warn, 50)}; animation:late 1.6s infinite; }
+  @keyframes entra { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
+  @keyframes late { 70% { box-shadow:0 0 0 8px ${al(T.warn, 0)}; } 100% { box-shadow:0 0 0 0 ${al(T.warn, 0)}; } }
+  @media (prefers-reduced-motion: reduce) { .aviso, .punto { animation:none; } }
+  /* Densidad compacta (preferencias-cambiadas@1) */
+  :host([data-compacta]) .wrap { padding:${T.space}; }
+  :host([data-compacta]) .card { padding:${T.space}; margin-bottom:${sp(.6)}; }
+  :host([data-compacta]) td { padding:${sp(.4)} ${sp(.6)}; }
+  :host([data-compacta]) th { padding:${sp(.4)} ${sp(.6)}; }
+  :host([data-compacta]) .kpi { padding:${sp(.7)} ${sp(.9)}; }
+  :host([data-compacta]) .kpi b { font-size:1.5rem; }
+  :host([data-compacta]) header { margin-bottom:${T.space}; }
+  :host([data-compacta]) .mio { padding:${sp(.45)}; }
   @container datos (max-width:760px) {
     .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
     .grid2 { grid-template-columns:1fr; }
@@ -283,6 +323,92 @@ const ocultarEmail = (e) => {
 };
 const norm = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const ESTADOS = ['pagado', 'preparando', 'en reparto', 'entregado'];
+
+/* --------------------------- Eventos (contratos v0.2.16) --------------------------- */
+export const EVT = {
+  pedido1: 'ucjc:compra:pedido-confirmado@1',
+  pedido2: 'ucjc:compra:pedido-confirmado@2',
+  sesion: 'ucjc:identidad:sesion-cambiada@1',
+  campana: 'ucjc:descubrimiento:campana-cambiada@1',
+  moneda: 'ucjc:descubrimiento:moneda-cambiada@1',
+  // Nuevos (firmados el 09/12)
+  lista: 'ucjc:datos:lista-pedidos-cambiada@1',          // lo manda Datos
+  carrito: 'ucjc:compra:carrito-cambiado@1',
+  preferencias: 'ucjc:identidad:preferencias-cambiadas@1',
+  seleccion: 'ucjc:descubrimiento:seleccion-cambiada@1',
+  checkout: 'ucjc:compra:checkout-iniciado@1',
+};
+
+/* ------------------------- Idioma (preferencias-cambiadas@1) ------------------------- */
+const TEXTOS = {
+  es: {
+    misPedidos: 'Mis pedidos', panel: 'Panel de datos', panelSub: 'Pedidos, campañas, usuarios y sesiones de la tienda',
+    tusPedidos: 'Tus pedidos', pedidos: 'Pedidos', clientes: 'Clientes', deIdentidad: 'recibidos de Identidad',
+    porCampana: 'Pedidos por campaña', roles: 'Roles y permisos', sesiones: 'Últimas sesiones', permisos: 'Permisos', rol: 'Rol',
+    inicio: 'Inicio', modo: 'Modo', nombre: 'Nombre', correo: 'Correo', correosOcultos: 'Los correos se muestran ocultos en el panel.',
+    sinSesion: 'Sesión cerrada: la lista está vacía. Inicia sesión para ver tus pedidos.',
+    aunNo: 'Aún no tienes pedidos.', ninguno: 'Ningún pedido coincide.', sinPedidos: 'Sin pedidos todavía.',
+    ningunoCon: (q) => `Ningún pedido coincide con «${q}».`, ningunUsuario: 'Ningún usuario coincide.', sinRoles: 'Sin roles.',
+    sinDetalle: 'Sin detalle de productos.', producto: 'Producto', cantidad: 'Cantidad', precio: 'Precio', subtotal: 'Subtotal',
+    id: 'ID', prenda: 'Prenda', estado: 'Estado', cliente: 'Cliente', fecha: 'Fecha', campana: 'Campaña', desc: 'Desc. empleado', moneda: 'Moneda', total: 'Total',
+    todos: 'Todos', todasCampanas: 'Todas las campañas', buscarAdmin: 'Busca pedido, prenda, cliente, estado, campaña, moneda…',
+    buscarMios: 'Busca por pedido, producto, estado, campaña…', buscarAria: 'Buscar pedidos', limpiar: 'Borrar búsqueda',
+    nPedidos: (n) => `${n} pedido${n === 1 ? '' : 's'}`, nDeM: (a, b) => `${a} de ${b} pedidos`,
+    entregados: (n) => `${n} entregados`, ingresos: 'Ingresos', enCampana: 'En campaña', delTotal: (p) => `${p} % del total`,
+    usuarios: 'Usuarios', nSesiones: (n) => `${n} sesiones`, actualizar: 'Actualizar lista',
+    demo: 'Simular pedido de Compra', reset: 'Restaurar datos de ejemplo', pedidosDe: (u) => `Pedidos de ${u}`,
+    campanaActiva: 'Campaña activa', campanaSub: 'Los pedidos que lleguen ahora se guardan con esta campaña.', ocultar: 'Ocultar cartel',
+    catalogoEn: 'Catálogo en', verProductos: (id) => `Ver productos de ${id}`,
+    carrito: (n) => `Tienes un carrito sin terminar · ${n} unidad${n === 1 ? '' : 'es'}`,
+    carritoSub: 'Termina la compra en el carrito para que aparezca aquí.',
+    enCurso: 'Pedido en curso', enCursoSub: (n, imp) => `${n} unidad${n === 1 ? '' : 'es'} · ${imp}. Aparecerá aquí al confirmarlo.`,
+    mirando: (n) => `Estás mirando ${n}`, yaPedido: (ids) => `Ya lo pediste en ${ids}.`, noPedido: 'Todavía no lo has pedido.',
+    enTienda: (k) => (k ? `Está en ${k} pedido${k === 1 ? '' : 's'} de la tienda.` : 'Nadie lo ha pedido todavía.'),
+    estados: { pagado: 'pagado', preparando: 'preparando', 'en reparto': 'en reparto', entregado: 'entregado' },
+  },
+  en: {
+    misPedidos: 'My orders', panel: 'Data panel', panelSub: 'Store orders, campaigns, users and sessions',
+    tusPedidos: 'Your orders', pedidos: 'Orders', clientes: 'Customers', deIdentidad: 'received from Identity',
+    porCampana: 'Orders by campaign', roles: 'Roles and permissions', sesiones: 'Latest sessions', permisos: 'Permissions', rol: 'Role',
+    inicio: 'Start', modo: 'Mode', nombre: 'Name', correo: 'Email', correosOcultos: 'Emails are masked in the panel.',
+    sinSesion: 'Signed out: the list is empty. Sign in to see your orders.',
+    aunNo: 'You have no orders yet.', ninguno: 'No orders match.', sinPedidos: 'No orders yet.',
+    ningunoCon: (q) => `No orders match “${q}”.`, ningunUsuario: 'No users match.', sinRoles: 'No roles.',
+    sinDetalle: 'No product details.', producto: 'Product', cantidad: 'Quantity', precio: 'Price', subtotal: 'Subtotal',
+    id: 'ID', prenda: 'Item', estado: 'Status', cliente: 'Customer', fecha: 'Date', campana: 'Campaign', desc: 'Staff disc.', moneda: 'Currency', total: 'Total',
+    todos: 'All', todasCampanas: 'All campaigns', buscarAdmin: 'Search order, item, customer, status, campaign, currency…',
+    buscarMios: 'Search by order, product, status, campaign…', buscarAria: 'Search orders', limpiar: 'Clear search',
+    nPedidos: (n) => `${n} order${n === 1 ? '' : 's'}`, nDeM: (a, b) => `${a} of ${b} orders`,
+    entregados: (n) => `${n} delivered`, ingresos: 'Revenue', enCampana: 'In a campaign', delTotal: (p) => `${p} % of total`,
+    usuarios: 'Users', nSesiones: (n) => `${n} sessions`, actualizar: 'Refresh list',
+    demo: 'Simulate an order from Checkout', reset: 'Restore sample data', pedidosDe: (u) => `Orders of ${u}`,
+    campanaActiva: 'Active campaign', campanaSub: 'Orders placed now are saved with this campaign.', ocultar: 'Hide banner',
+    catalogoEn: 'Catalogue in', verProductos: (id) => `Show products of ${id}`,
+    carrito: (n) => `You have an unfinished cart · ${n} item${n === 1 ? '' : 's'}`,
+    carritoSub: 'Finish checking out and the order will show up here.',
+    enCurso: 'Order in progress', enCursoSub: (n, imp) => `${n} item${n === 1 ? '' : 's'} · ${imp}. It will appear here once confirmed.`,
+    mirando: (n) => `You are looking at ${n}`, yaPedido: (ids) => `You already ordered it in ${ids}.`, noPedido: 'You have not ordered it yet.',
+    enTienda: (k) => (k ? `It is in ${k} store order${k === 1 ? '' : 's'}.` : 'Nobody has ordered it yet.'),
+    estados: { pagado: 'paid', preparando: 'preparing', 'en reparto': 'out for delivery', entregado: 'delivered' },
+  },
+};
+/** Idioma BCP 47 corto → textos (es o en; otro idioma usa inglés para los textos y su propio formato de fecha). */
+export const textosDe = (idioma) => TEXTOS[String(idioma || 'es').slice(0, 2).toLowerCase()] || TEXTOS.en;
+/** Fecha YYYY-MM-DD escrita al estilo del idioma. */
+export const fechaEn = (fecha, idioma) => {
+  const t = Date.parse(String(fecha || '').slice(0, 10) + 'T12:00:00Z');
+  if (Number.isNaN(t)) return String(fecha || '—');
+  try { return new Date(t).toLocaleDateString(idioma || 'es', { day: 'numeric', month: 'short', year: 'numeric' }); } catch { return String(fecha); }
+};
+/** Pedidos de un usuario, el más reciente primero. */
+export const pedidosDeUsuario = (pedidos, usuarioId) => (usuarioId == null ? [] : pedidos
+  .filter((p) => p.userId === usuarioId)
+  .sort((x, y) => String(y.creadoEn || y.fecha).localeCompare(String(x.creadoEn || x.fecha)) || String(y.id).localeCompare(String(x.id))));
+/** detail de lista-pedidos-cambiada@1 (exactamente estos cuatro campos). */
+export const detalleLista = (pedidos, usuarioId) => {
+  const mios = pedidosDeUsuario(pedidos, usuarioId);
+  return { usuarioId: usuarioId ?? null, totalPedidos: mios.length, ultimoPedidoId: mios[0]?.id ?? null, momento: new Date().toISOString() };
+};
 
 class UcjcDatos extends HTMLElement {
   static get observedAttributes() { return ['modo', 'pedido-id']; }
@@ -303,6 +429,16 @@ class UcjcDatos extends HTMLElement {
     this._estado = 'todos';  // filtro de estado
     this._camp = 'todas';    // filtro de campaña
     this._cache = null;      // última lectura de IndexedDB (para filtrar sin volver a pintar todo)
+    this._rseq = 0;          // el pintado más reciente es el único que se aplica
+    this._prefs = { idioma: 'es', densidad: 'comoda' }; // preferencias-cambiadas@1
+    this._carrito = null;    // carrito-cambiado@1 { lineas, totalLineas }
+    this._seleccion = null;  // seleccion-cambiada@1 { productoId, nombre, precio }
+    this._checkout = null;   // checkout-iniciado@1 { totalLineas, totalImporte, moneda }
+    this._onCarrito = (e) => this._recibirCarrito(e.detail);
+    this._onPreferencias = (e) => this._recibirPreferencias(e.detail);
+    this._onSeleccion = (e) => this._recibirSeleccion(e.detail);
+    this._onCheckout = (e) => this._recibirCheckout(e.detail);
+    this._canal = null;
   }
 
   connectedCallback() {
@@ -314,19 +450,87 @@ class UcjcDatos extends HTMLElement {
       return () => window.removeEventListener(n, f);
     };
     this._bajas = [
-      escuchar('ucjc:compra:pedido-confirmado@1', this._onPedido),
-      escuchar('ucjc:identidad:sesion-cambiada@1', this._onSesion),
-      escuchar('ucjc:descubrimiento:campana-cambiada@1', this._onCampana),
-      escuchar('ucjc:compra:pedido-confirmado@2', this._onPedido),        // propuesto: moneda y campaña
-      escuchar('ucjc:descubrimiento:moneda-cambiada@1', this._onMoneda),  // propuesto, opcional para Datos
+      escuchar(EVT.pedido1, this._onPedido),
+      escuchar(EVT.sesion, this._onSesion),
+      escuchar(EVT.campana, this._onCampana),
+      escuchar(EVT.pedido2, this._onPedido),
+      escuchar(EVT.moneda, this._onMoneda),
+      escuchar(EVT.carrito, this._onCarrito),
+      escuchar(EVT.preferencias, this._onPreferencias),
+      escuchar(EVT.seleccion, this._onSeleccion),
+      escuchar(EVT.checkout, this._onCheckout),
     ];
+    // Las piezas que se montan después (Compra carga tras Datos en el shell) reciben la lista al llegar.
+    ['ucjc-compra', 'ucjc-identidad', 'ucjc-descubrimiento'].forEach((tag) => {
+      if (!customElements.get(tag)) customElements.whenDefined(tag).then(() => setTimeout(() => this.isConnected && this._anunciarLista(), 0));
+    });
+    // Otras copias de la pieza (u otra pestaña) avisan cuando guardan: se vuelve a leer y pintar.
+    if (typeof BroadcastChannel !== 'undefined') {
+      this._canal = new BroadcastChannel('ucjc-datos-alt2');
+      this._canal.onmessage = () => this.render();
+    }
+    // La sesión que ya estaba abierta antes de montarse la pieza.
+    try { const s = JSON.parse(sessionStorage.getItem('ucjc-datos-sesion') || 'null'); if (s?.id) this._usuarioId = s.id; } catch { /* sin sessionStorage */ }
     this._iniciar();
   }
 
   disconnectedCallback() {
     (this._bajas || []).forEach((baja) => baja());
     this._bajas = [];
+    this._canal?.close();
+    this._canal = null;
   }
+
+  get _t() { return textosDe(this._prefs.idioma); }
+
+  _emitir(nombre, detail) {
+    if (window.ucjcCampus?.version === '1') window.ucjcCampus.emitir(nombre, detail);
+    else window.dispatchEvent(new CustomEvent(nombre, { detail }));
+  }
+
+  /** Datos → todos: lista-pedidos-cambiada@1. Sin sesión: usuarioId null, 0 pedidos y ultimoPedidoId null. */
+  async _anunciarLista() {
+    const usuario = this._usuarioId;
+    const pedidos = usuario == null ? [] : await datos.todos('pedidos');
+    const detail = detalleLista(pedidos, usuario);
+    this._ultimaLista = detail;
+    this._emitir(EVT.lista, detail);
+    return detail;
+  }
+
+  /** Compra → Datos: carrito-cambiado@1. Aviso «Tienes un carrito sin terminar». */
+  _recibirCarrito(d = {}) {
+    const total = Number(d.totalLineas) || 0;
+    this._carrito = total > 0 ? { totalLineas: total, lineas: Array.isArray(d.lineas) ? d.lineas : [] } : null;
+    if (!total) this._checkout = null; // carrito vacío: ya no hay pago en curso
+    this.render();
+  }
+
+  /** Identidad → Datos: preferencias-cambiadas@1. Idioma de los textos y fechas; densidad cómoda o compacta. */
+  _recibirPreferencias(d = {}) {
+    const idioma = String(d.idioma || 'es').slice(0, 8);
+    const densidad = d.densidad === 'compacta' ? 'compacta' : 'comoda';
+    this._prefs = { idioma, densidad };
+    formatoLocal = idioma;
+    this.setAttribute('lang', idioma);
+    this.toggleAttribute('data-compacta', densidad === 'compacta');
+    this.render();
+  }
+
+  /** Descubrimiento → Datos: seleccion-cambiada@1. Dice si ese producto ya está en un pedido anterior. */
+  _recibirSeleccion(d = {}) {
+    this._seleccion = d.productoId ? { productoId: String(d.productoId), nombre: String(d.nombre ?? d.productoId), precio: d.precio } : null;
+    this.render();
+  }
+
+  /** Compra → Datos: checkout-iniciado@1. Aviso «pedido en curso» hasta que llega el pedido confirmado. */
+  _recibirCheckout(d = {}) {
+    const n = Number(d.totalLineas) || 0;
+    this._checkout = n > 0 ? { totalLineas: n, totalImporte: Number(d.totalImporte) || 0, moneda: normalizarMoneda(d.moneda) } : null;
+    this.render();
+  }
+
+  _avisar() { try { this._canal?.postMessage('cambio'); } catch { /* canal cerrado */ } }
 
   /** Descubrimiento → Datos: campana-cambiada@1 (propuesto). Solo marca los pedidos que lleguen mientras esté activa. */
   _recibirCampana(d = {}) {
@@ -338,64 +542,85 @@ class UcjcDatos extends HTMLElement {
   attributeChangedCallback() { if (this.isConnected) this.render(); }
 
   async _iniciar() {
-    await sembrarSiVacio();
-    await datos.guardar('sesiones', { inicio: new Date().toISOString(), modo: this.getAttribute('modo') || 'admin' });
-    this.render();
+    await enCola(sembrarSiVacio);
+    await enCola(() => datos.guardar('sesiones', { inicio: new Date().toISOString(), modo: this.getAttribute('modo') || 'admin' }));
+    this._avisar();
+    await this.render();
+    await this._anunciarLista();
   }
 
   /**
    * Compra → Datos: pedido-confirmado@1 y @2. Si llegan los dos para el mismo pedido, se guarda uno solo:
    * el @2 aporta la moneda y la campaña.
    */
-  async _recibirPedido(d = {}) {
-    if (!d.pedidoId) return;
-    const lineas = Array.isArray(d.lineas) ? d.lineas : [];
-    const primera = lineas[0] ? lineas[0].nombre + (lineas.length > 1 ? ` y ${lineas.length - 1} más` : '') : '—';
-    const fecha = (d.creadoEn || new Date().toISOString()).slice(0, 10);
-    const previo = (await datos.todos('pedidos')).find((p) => p.id === d.pedidoId);
-    const campanaEv = typeof d['campaña'] === 'string' && d['campaña']
-      ? { codigo: d['campaña'], etiqueta: (CAMPANAS[Object.keys(CAMPANAS).find((k) => d['campaña'].startsWith(k))] || { etiqueta: d['campaña'] }).etiqueta }
-      : null;
-    await datos.guardarPedido({
-      estado: 'pagado',
-      ...previo,
-      fecha,
-      campana: campanaEv || previo?.campana || this._campana || campanaDeFecha(fecha),
-      id: d.pedidoId,
-      total: d.total ?? previo?.total ?? 0,
-      moneda: d.moneda ? normalizarMoneda(d.moneda) : (previo?.moneda || 'EUR'),
-      userId: d.usuarioId ?? previo?.userId ?? this._usuarioId ?? null,
-      prenda: primera,
-      lineas: lineas.length ? lineas : (previo?.lineas || []),
+  _recibirPedido(d = {}) {
+    if (!d.pedidoId) return Promise.resolve();
+    return enCola(async () => {
+      const lineas = Array.isArray(d.lineas) ? d.lineas : [];
+      const primera = lineas[0] ? lineas[0].nombre + (lineas.length > 1 ? ` y ${lineas.length - 1} más` : '') : '—';
+      const creadoEn = d.creadoEn || new Date().toISOString();
+      const fecha = creadoEn.slice(0, 10);
+      const previo = (await datos.todos('pedidos')).find((p) => p.id === d.pedidoId);
+      const campanaEv = typeof d['campaña'] === 'string' && d['campaña']
+        ? { codigo: d['campaña'], etiqueta: (CAMPANAS[Object.keys(CAMPANAS).find((k) => d['campaña'].startsWith(k))] || { etiqueta: d['campaña'] }).etiqueta }
+        : null;
+      await datos.guardarPedido({
+        estado: 'pagado',
+        ...previo,
+        fecha: previo?.fecha || fecha,
+        creadoEn: previo?.creadoEn || creadoEn,
+        campana: campanaEv || previo?.campana || this._campana || campanaDeFecha(fecha),
+        id: d.pedidoId,
+        total: d.total ?? previo?.total ?? 0,
+        moneda: d.moneda ? normalizarMoneda(d.moneda) : (previo?.moneda || 'EUR'),
+        userId: d.usuarioId ?? previo?.userId ?? this._usuarioId ?? null,
+        prenda: primera,
+        lineas: lineas.length ? lineas : (previo?.lineas || []),
+      });
+    }).then(async () => {
+      this._checkout = null;
+      this._avisar();
+      await this.render();
+      await this._anunciarLista();
     });
-    this.render();
   }
 
   /** Identidad → Datos: sesion-cambiada@1 (filtra «Mis pedidos») */
   async _recibirSesion(d = {}) {
     if (!d.autenticado) {
+      // Cierre de sesión: «Mis pedidos» queda vacío y se anuncia la lista vacía.
       this._usuarioId = null;
-      this.render();
+      this._abiertos.clear();
+      this._q = '';
+      this._checkout = null;
+      try { sessionStorage.removeItem('ucjc-datos-sesion'); } catch { /* sin sessionStorage */ }
+      await this.render();
+      await this._anunciarLista();
       return;
     }
     this._usuarioId = d.usuario?.id ?? null;
+    try { sessionStorage.setItem('ucjc-datos-sesion', JSON.stringify({ id: this._usuarioId })); } catch { /* sin sessionStorage */ }
     if (d.usuario?.id) {
-      await datos.guardar('usuarios', {
+      await enCola(() => datos.guardar('usuarios', {
         id: d.usuario.id,
         nombre: d.usuario.nombre || d.usuario.id,
         email: d.usuario.email || '',
         rol: 'cliente',
-      });
+      }));
+      this._avisar();
     }
-    this.render();
+    await this.render();
+    await this._anunciarLista();
   }
 
   async render() {
     const modo = this.getAttribute('modo') || 'admin';
+    const n = ++this._rseq;
     const [pedidos, usuarios, roles, sesiones] = await Promise.all([
       datos.todos('pedidos'), datos.todos('usuarios'), datos.todos('roles'), datos.todos('sesiones'),
     ]);
-    pedidos.sort((x, y) => String(y.fecha).localeCompare(String(x.fecha)));
+    if (n !== this._rseq || !this.isConnected) return; // llegó un pintado más reciente: este ya está desfasado
+    pedidos.sort((x, y) => String(y.creadoEn || y.fecha).localeCompare(String(x.creadoEn || x.fecha)) || String(y.id).localeCompare(String(x.id)));
     this._cache = { pedidos, usuarios, roles, sesiones, modo };
     const cuerpo = modo === 'admin' ? this._vistaAdmin() : this._vistaPedido();
     // Conserva el foco del buscador si se vuelve a pintar mientras se escribe.
@@ -433,13 +658,14 @@ class UcjcDatos extends HTMLElement {
   filtrarPedidos(lista, usuarios) {
     const q = norm(this._q).trim();
     const nombre = (id) => usuarios.find((u) => u.id === id)?.nombre ?? '';
+    const t = this._t;
     return lista.filter((p) => {
       if (this._estado !== 'todos' && norm(p.estado) !== norm(this._estado)) return false;
       const c = campanaDe(p);
       const tipo = Object.keys(CAMPANAS).find((k) => String(c.codigo || '').startsWith(k)) || 'normal';
       if (this._camp !== 'todas' && tipo !== this._camp) return false;
       if (!q) return true;
-      const texto = norm([p.id, p.prenda, nombre(p.userId), p.userId, p.estado, c.etiqueta, normalizarMoneda(p.moneda), p.fecha, p.total, ...(p.lineas || []).map((l) => l.nombre)].join(' '));
+      const texto = norm([p.id, p.prenda, nombre(p.userId), p.userId, p.estado, t.estados[norm(p.estado)] || '', c.etiqueta, normalizarMoneda(p.moneda), p.fecha, fechaEn(p.fecha, this._prefs.idioma), p.total, ...(p.lineas || []).map((l) => l.nombre)].join(' '));
       return q.split(/\s+/).every((palabra) => texto.includes(palabra));
     });
   }
@@ -450,7 +676,7 @@ class UcjcDatos extends HTMLElement {
     if (!q) return base;
     let out = base;
     q.split(/\s+/).filter(Boolean).forEach((w) => {
-      const re = new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'ig');
+      const re = new RegExp(`(${esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'ig');
       out = out.replace(re, '<mark>$1</mark>');
     });
     return out;
@@ -460,13 +686,13 @@ class UcjcDatos extends HTMLElement {
     if (!this._cache) return;
     const { pedidos, usuarios, modo } = this._cache;
     const sr = this.shadowRoot;
+    const t = this._t;
     const base = modo === 'admin' ? pedidos : this._pedidosPropios();
     const lista = this.filtrarPedidos(base, usuarios);
     const cuerpo = sr.querySelector('[data-filas]');
     if (cuerpo) cuerpo.innerHTML = modo === 'admin' ? this._filasPedidos(lista, usuarios) : this._filasPropias(lista);
     const n = sr.querySelector('[data-cuenta]');
-    if (n) n.textContent = this._q || this._estado !== 'todos' || this._camp !== 'todas'
-      ? `${lista.length} de ${base.length} pedidos` : `${base.length} pedidos`;
+    if (n) n.textContent = this._q || this._estado !== 'todos' || this._camp !== 'todas' ? t.nDeM(lista.length, base.length) : t.nPedidos(base.length);
     const lim = sr.querySelector('[data-limpiar]');
     if (lim) lim.hidden = !this._q;
     const filasU = sr.querySelector('[data-usuarios]');
@@ -474,22 +700,23 @@ class UcjcDatos extends HTMLElement {
       const q = norm(this._q).trim();
       const us = usuarios.filter((u) => !q || q.split(/\s+/).every((w) => norm(`${u.id} ${u.nombre} ${u.rol}`).includes(w)));
       filasU.innerHTML = us.map((u) => `<tr><td class="id">${this._resaltar(u.id)}</td><td>${this._resaltar(u.nombre)}</td><td>${esc(ocultarEmail(u.email))}</td><td><span class="rol">${this._resaltar(u.rol)}</span></td></tr>`).join('')
-        || '<tr><td colspan="4" class="vacio">Ningún usuario coincide.</td></tr>';
+        || `<tr><td colspan="4" class="vacio">${esc(t.ningunUsuario)}</td></tr>`;
     }
   }
 
   _buscador(placeholder) {
+    const t = this._t;
     const campanas = Object.entries(CAMPANAS).map(([k, c]) => `<option value="${k}" ${this._camp === k ? 'selected' : ''}>${esc(c.etiqueta)}</option>`).join('');
     return `
       <div class="buscador" role="search">
         <label class="caja-busqueda">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input type="search" data-buscar placeholder="${placeholder}" aria-label="Buscar pedidos" value="${esc(this._q)}">
+          <input type="search" data-buscar placeholder="${esc(placeholder)}" aria-label="${esc(t.buscarAria)}" value="${esc(this._q)}">
         </label>
-        <div class="filtros" role="group" aria-label="Estado">
-          ${['todos', ...ESTADOS].map((e) => `<button type="button" class="filtro" data-estado="${e}" aria-pressed="${this._estado === e}">${e === 'todos' ? 'Todos' : e[0].toUpperCase() + e.slice(1)}</button>`).join('')}
+        <div class="filtros" role="group" aria-label="${esc(t.estado)}">
+          ${['todos', ...ESTADOS].map((e) => { const txt = e === 'todos' ? t.todos : t.estados[e]; return `<button type="button" class="filtro" data-estado="${e}" aria-pressed="${this._estado === e}">${esc(txt[0].toUpperCase() + txt.slice(1))}</button>`; }).join('')}
         </div>
-        <select data-campana aria-label="Campaña"><option value="todas">Todas las campañas</option>${campanas}</select>
+        <select data-campana aria-label="${esc(t.campana)}"><option value="todas">${esc(t.todasCampanas)}</option>${campanas}</select>
       </div>`;
   }
 
@@ -504,16 +731,23 @@ class UcjcDatos extends HTMLElement {
         lineas: [{ productoId: 'prod-101', nombre: 'Camiseta UCJC', precio: 19.99, cantidad: 1 }],
       });
     } else if (a === 'reset') {
-      for (const s of ['pedidos', 'usuarios', 'roles', 'sesiones']) await datos.borrarTodo(s);
-      await sembrarSiVacio();
-      this.render();
+      await enCola(async () => {
+        for (const st of ['pedidos', 'usuarios', 'roles', 'sesiones']) await datos.borrarTodo(st);
+        await sembrarSiVacio();
+      });
+      this._avisar();
+      await this.render();
+      await this._anunciarLista();
+    } else if (a === 'actualizar') {
+      await this.render();
+      await this._anunciarLista();
     }
   }
 
   _badge(estado) {
     const k = String(estado).toLowerCase().replace(/\s+/g, '-');
     const cls = ['pagado', 'preparando', 'en-reparto', 'entregado'].includes(k) ? `e-${k}` : 'e-otro';
-    return `<span class="estado ${cls}">${this._resaltar(estado)}</span>`;
+    return `<span class="estado ${cls}">${this._resaltar(this._t.estados[norm(estado)] || estado)}</span>`;
   }
 
   _chipCampana(p) {
@@ -521,30 +755,57 @@ class UcjcDatos extends HTMLElement {
     return `<span class="campana ${claseCampana(c)}">${this._resaltar(c.etiqueta)}</span>`;
   }
 
+  _fecha(p) { return this._resaltar(fechaEn(p.fecha, this._prefs.idioma)); }
+
   _avisoCampana() {
-    const moneda = this._monedaCatalogo ? `<div class="camp-activa">Catálogo en <span class="moneda">${esc(this._monedaCatalogo)}</span></div>` : '';
-    return moneda;
+    return this._monedaCatalogo ? `<div class="camp-activa">${esc(this._t.catalogoEn)} <span class="moneda">${esc(this._monedaCatalogo)}</span></div>` : '';
   }
 
-  /** Cartel de campaña (campana-cambiada@1, firmado): se muestra mientras la campaña esté activa. */
+  /** Cartel de campaña (campana-cambiada@1): se muestra mientras la campaña esté activa. */
   _cartel() {
     if (!this._campana || this._cartelOculto) return '';
+    const t = this._t;
     return `<div class="cartel" role="status">
-      <div><p class="cartel-eti">Campaña activa</p><p class="cartel-tit">${esc(this._campana.etiqueta)}</p>
-      <p class="cartel-sub">Los pedidos que lleguen ahora se guardan con esta campaña.</p></div>
-      <button type="button" class="sec claro" data-ocultar-cartel>Ocultar cartel</button></div>`;
+      <div><p class="cartel-eti">${esc(t.campanaActiva)}</p><p class="cartel-tit">${esc(this._campana.etiqueta)}</p>
+      <p class="cartel-sub">${esc(t.campanaSub)}</p></div>
+      <button type="button" class="sec claro" data-ocultar-cartel>${esc(t.ocultar)}</button></div>`;
+  }
+
+  /** Avisos de los contratos nuevos: carrito sin terminar, pedido en curso y producto que se está mirando. */
+  _avisos() {
+    const t = this._t;
+    const out = [];
+    if (this._checkout) {
+      out.push(`<div class="aviso a-curso" role="status" data-aviso="checkout"><span class="punto" aria-hidden="true"></span><div><b>${esc(t.enCurso)}</b><small>${esc(t.enCursoSub(this._checkout.totalLineas, dinero(this._checkout.totalImporte, this._checkout.moneda)))}</small></div></div>`);
+    } else if (this._carrito) {
+      out.push(`<div class="aviso a-carrito" role="status" data-aviso="carrito"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.7a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg><div><b>${esc(t.carrito(this._carrito.totalLineas))}</b><small>${esc(t.carritoSub)}</small></div></div>`);
+    }
+    if (this._seleccion && this._cache) {
+      const { pedidos } = this._cache;
+      const tiene = (p) => (p.lineas || []).some((l) => String(l.productoId) === this._seleccion.productoId);
+      let txt;
+      if (this._usuarioId) {
+        const ids = pedidosDeUsuario(pedidos, this._usuarioId).filter(tiene).map((p) => p.id);
+        txt = ids.length ? t.yaPedido(ids.slice(0, 3).join(', ')) : t.noPedido;
+      } else {
+        txt = t.enTienda(pedidos.filter(tiene).length);
+      }
+      out.push(`<div class="aviso a-sel" role="status" data-aviso="seleccion"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><div><b>${esc(t.mirando(this._seleccion.nombre))}</b><small>${esc(txt)}</small></div></div>`);
+    }
+    return out.length ? `<div class="avisos">${out.join('')}</div>` : '';
   }
 
   _filasPedidos(pedidos, usuarios) {
-    if (!pedidos.length) return `<tr><td colspan="9" class="vacio">${this._q ? `Ningún pedido coincide con «${esc(this._q)}».` : 'Sin pedidos todavía.'}</td></tr>`;
+    const t = this._t;
+    if (!pedidos.length) return `<tr><td colspan="9" class="vacio">${esc(this._q ? t.ningunoCon(this._q) : t.sinPedidos)}</td></tr>`;
     const nombre = (id) => usuarios.find((u) => u.id === id)?.nombre ?? '—';
     return pedidos.map((p) => `
       <tr class="${this._abiertos.has(p.id) ? 'abierta' : ''}">
-        <td class="id"><button type="button" class="abrir" data-abrir="${esc(p.id)}" aria-expanded="${this._abiertos.has(p.id)}" aria-label="Ver productos de ${esc(p.id)}">›</button>${this._resaltar(p.id)}</td>
+        <td class="id"><button type="button" class="abrir" data-abrir="${esc(p.id)}" aria-expanded="${this._abiertos.has(p.id)}" aria-label="${esc(t.verProductos(p.id))}">›</button>${this._resaltar(p.id)}</td>
         <td class="largo">${this._resaltar(p.prenda)}</td>
         <td>${this._badge(p.estado)}</td>
         <td>${this._resaltar(nombre(p.userId))}</td>
-        <td>${this._resaltar(p.fecha)}</td>
+        <td>${this._fecha(p)}</td>
         <td>${this._chipCampana(p)}</td>
         <td class="num">${p.descuentoEmpleado ? esc(p.descuentoEmpleado) + ' %' : '—'}</td>
         <td><span class="moneda">${this._resaltar(normalizarMoneda(p.moneda))}</span></td>
@@ -555,10 +816,11 @@ class UcjcDatos extends HTMLElement {
   /** Detalle de productos del pedido (lineas[] de pedido-confirmado). */
   _filaDetalle(p, cols) {
     if (!this._abiertos.has(p.id)) return '';
+    const t = this._t;
     const ls = p.lineas || [];
     const cuerpo = ls.length
-      ? `<table class="lineas"><thead><tr><th>Producto</th><th class="num">Cantidad</th><th class="num">Precio</th><th class="num">Subtotal</th></tr></thead><tbody>${ls.map((l) => `<tr><td>${this._resaltar(l.nombre)}</td><td class="num">${esc(l.cantidad)}</td><td class="num">${dinero(l.precio, p.moneda)}</td><td class="num">${dinero((l.precio || 0) * (l.cantidad || 0), p.moneda)}</td></tr>`).join('')}</tbody></table>`
-      : '<p class="vacio">Sin detalle de productos.</p>';
+      ? `<table class="lineas"><thead><tr><th>${esc(t.producto)}</th><th class="num">${esc(t.cantidad)}</th><th class="num">${esc(t.precio)}</th><th class="num">${esc(t.subtotal)}</th></tr></thead><tbody>${ls.map((l) => `<tr><td>${this._resaltar(l.nombre)}</td><td class="num">${esc(l.cantidad)}</td><td class="num">${dinero(l.precio, p.moneda)}</td><td class="num">${dinero((l.precio || 0) * (l.cantidad || 0), p.moneda)}</td></tr>`).join('')}</tbody></table>`
+      : `<p class="vacio">${esc(t.sinDetalle)}</p>`;
     return `<tr class="detalle"><td colspan="${cols}">${cuerpo}</td></tr>`;
   }
 
@@ -566,30 +828,32 @@ class UcjcDatos extends HTMLElement {
     const { pedidos } = this._cache;
     const id = this.getAttribute('pedido-id');
     if (id) return pedidos.filter((p) => p.id === `PED-${id}` || p.id === `#${id}` || p.id === id);
-    return this._usuarioId ? pedidos.filter((p) => p.userId === this._usuarioId) : [];
+    return pedidosDeUsuario(pedidos, this._usuarioId);
   }
 
   _filasPropias(lista) {
-    if (!lista.length) return `<tr><td colspan="7" class="vacio">${this._usuarioId ? (this._q ? 'Ningún pedido coincide.' : 'Aún no tienes pedidos.') : 'Inicia sesión para ver tus pedidos.'}</td></tr>`;
-    return lista.map((p) => `<tr class="${this._abiertos.has(p.id) ? 'abierta' : ''}"><td class="id"><button type="button" class="abrir" data-abrir="${esc(p.id)}" aria-expanded="${this._abiertos.has(p.id)}" aria-label="Ver productos de ${esc(p.id)}">›</button>${this._resaltar(p.id)}</td><td class="largo">${this._resaltar(p.prenda)}</td><td>${this._badge(p.estado)}</td><td>${this._resaltar(p.fecha)}</td><td>${this._chipCampana(p)}</td><td><span class="moneda">${this._resaltar(normalizarMoneda(p.moneda))}</span></td><td class="num total">${dinero(p.total, p.moneda)}</td></tr>${this._filaDetalle(p, 7)}`).join('');
+    const t = this._t;
+    if (!lista.length) return `<tr><td colspan="7" class="vacio">${esc(this._usuarioId ? (this._q ? t.ninguno : t.aunNo) : t.sinSesion)}</td></tr>`;
+    return lista.map((p) => `<tr class="${this._abiertos.has(p.id) ? 'abierta' : ''}"><td class="id"><button type="button" class="abrir" data-abrir="${esc(p.id)}" aria-expanded="${this._abiertos.has(p.id)}" aria-label="${esc(t.verProductos(p.id))}">›</button>${this._resaltar(p.id)}</td><td class="largo">${this._resaltar(p.prenda)}</td><td>${this._badge(p.estado)}</td><td>${this._fecha(p)}</td><td>${this._chipCampana(p)}</td><td><span class="moneda">${this._resaltar(normalizarMoneda(p.moneda))}</span></td><td class="num total">${dinero(p.total, p.moneda)}</td></tr>${this._filaDetalle(p, 7)}`).join('');
   }
 
   _vistaPedido() {
-    const sub = this._usuarioId ? `Pedidos de ${this._usuarioId}` : 'Sin sesión: inicia sesión para ver tus pedidos';
+    const t = this._t;
+    const sub = this._usuarioId ? t.pedidosDe(this._usuarioId) : t.sinSesion;
     return `
-      <header><div><p class="eyebrow">Datos B</p><h2>Mis pedidos</h2><div class="sub">${esc(sub)}</div>${this._avisoCampana()}</div><span class="badge">DATOS B</span></header>
+      <header><div><p class="eyebrow">Datos B</p><h2>${esc(t.misPedidos)}</h2><div class="sub">${esc(sub)}</div>${this._avisoCampana()}</div><span class="badge">DATOS B</span></header>
       ${this._cartel()}
-      ${this._buscador('Busca por pedido, producto, estado, campaña…')}
-      <div class="card"><div class="card-cab"><h3>Tus pedidos</h3><span class="cuenta" data-cuenta></span></div>
+      ${this._avisos()}
+      ${this._buscador(t.buscarMios)}
+      <div class="card"><div class="card-cab"><h3>${esc(t.tusPedidos)}</h3><span class="cuenta" data-cuenta></span><button type="button" class="sec mini" data-accion="actualizar">${esc(t.actualizar)}</button></div>
         <div class="tabla"><table>
-          <thead><tr><th>ID</th><th>Prenda</th><th>Estado</th><th>Fecha</th><th>Campaña</th><th>Moneda</th><th class="num">Total</th></tr></thead>
+          <thead><tr><th>${esc(t.id)}</th><th>${esc(t.prenda)}</th><th>${esc(t.estado)}</th><th>${esc(t.fecha)}</th><th>${esc(t.campana)}</th><th>${esc(t.moneda)}</th><th class="num">${esc(t.total)}</th></tr></thead>
           <tbody data-filas></tbody>
         </table></div></div>`;
   }
 
   _reparto(pedidos) {
     const n = {};
-    // Se agrupa por tipo (p. ej. «Black Friday» y «Black Friday UCJC» cuentan juntos).
     pedidos.forEach((p) => {
       const tipo = Object.keys(CAMPANAS).find((k) => String(campanaDe(p).codigo || '').startsWith(k)) || 'normal';
       (n[tipo] ||= { tipo, total: 0 }).total++;
@@ -597,73 +861,78 @@ class UcjcDatos extends HTMLElement {
     const max = Math.max(1, ...Object.values(n).map((x) => x.total));
     return Object.values(n).sort((a, b) => b.total - a.total)
       .map(({ tipo, total }) => `<div class="barra"><span class="campana ${CAMPANAS[tipo].clase}">${esc(CAMPANAS[tipo].etiqueta)}</span><i><em style="width:${(total / max) * 100}%"></em></i><b>${total}</b></div>`).join('')
-      || '<p class="vacio">Sin pedidos.</p>';
+      || `<p class="vacio">${esc(this._t.sinPedidos)}</p>`;
   }
 
-  /** Con sesión iniciada, el panel enseña arriba los pedidos de esa persona (lo que hace Datos A, y más). */
+  /** «Mis pedidos» siempre arriba del panel: con sesión, los pedidos de esa persona; sin sesión, vacío. */
   _misPedidosResumen(pedidos, usuarios) {
-    if (!this._usuarioId) return '';
-    const mios = pedidos.filter((p) => p.userId === this._usuarioId);
-    const nombre = usuarios.find((u) => u.id === this._usuarioId)?.nombre || this._usuarioId;
-    return `<div class="card mios"><div class="card-cab"><h3>Mis pedidos · ${esc(nombre)}</h3><span class="cuenta">${mios.length} pedido${mios.length === 1 ? '' : 's'}</span></div>
-      ${mios.length ? `<div class="mios-lista">${mios.slice(0, 4).map((p) => `<div class="mio"><b>${esc(p.id)}</b><span>${esc(p.prenda)}</span>${this._badge(p.estado)}<strong>${dinero(p.total, p.moneda)}</strong></div>`).join('')}</div>` : '<p class="vacio">Aún no hay pedidos confirmados para este usuario.</p>'}
-    </div>`;
+    const t = this._t;
+    const mios = pedidosDeUsuario(pedidos, this._usuarioId);
+    const nombre = this._usuarioId ? (usuarios.find((u) => u.id === this._usuarioId)?.nombre || this._usuarioId) : '';
+    const cuerpo = !this._usuarioId
+      ? `<p class="vacio" data-mis-vacio>${esc(t.sinSesion)}</p>`
+      : mios.length
+        ? `<div class="mios-lista">${mios.slice(0, 4).map((p) => `<div class="mio" data-mio="${esc(p.id)}"><b>${esc(p.id)}</b><span>${esc(p.prenda)}</span>${this._badge(p.estado)}<strong>${dinero(p.total, p.moneda)}</strong><small>${esc(fechaEn(p.fecha, this._prefs.idioma))}</small></div>`).join('')}</div>`
+        : `<p class="vacio">${esc(t.aunNo)}</p>`;
+    return `<div class="card mios" data-mis-pedidos><div class="card-cab"><h3>${esc(t.misPedidos)}${nombre ? ` · ${esc(nombre)}` : ''}</h3><span class="cuenta">${esc(t.nPedidos(mios.length))}</span><button type="button" class="sec mini" data-accion="actualizar">${esc(t.actualizar)}</button></div>${cuerpo}</div>`;
   }
 
   _vistaAdmin() {
+    const t = this._t;
     const { pedidos, usuarios, roles, sesiones } = this._cache;
     const ingresos = ingresosPorMoneda(pedidos);
     const enCampana = pedidos.filter((p) => !String(campanaDe(p).codigo || '').startsWith('normal')).length;
     const entregados = pedidos.filter((p) => norm(p.estado) === 'entregado').length;
     return `
       <header>
-        <div><p class="eyebrow">Datos B · IndexedDB</p><h2>Panel de datos</h2><div class="sub">Pedidos, campañas, usuarios y sesiones de la tienda</div>${this._avisoCampana()}</div>
+        <div><p class="eyebrow">Datos B · IndexedDB</p><h2>${esc(t.panel)}</h2><div class="sub">${esc(t.panelSub)}</div>${this._avisoCampana()}</div>
         <span class="badge">DATOS B</span>
       </header>
       ${this._cartel()}
+      ${this._avisos()}
       ${this._misPedidosResumen(pedidos, usuarios)}
       <section class="kpis">
-        <div class="kpi"><span>Pedidos</span><b>${pedidos.length}</b><small>${entregados} entregados</small></div>
-        <div class="kpi"><span>Ingresos</span><b class="multi">${ingresos}</b></div>
-        <div class="kpi"><span>En campaña</span><b>${enCampana}</b><small>${pedidos.length ? Math.round((enCampana / pedidos.length) * 100) : 0} % del total</small></div>
-        <div class="kpi"><span>Usuarios</span><b>${usuarios.length}</b><small>${sesiones.length} sesiones</small></div>
+        <div class="kpi"><span>${esc(t.pedidos)}</span><b>${pedidos.length}</b><small>${esc(t.entregados(entregados))}</small></div>
+        <div class="kpi"><span>${esc(t.ingresos)}</span><b class="multi">${ingresos}</b></div>
+        <div class="kpi"><span>${esc(t.enCampana)}</span><b>${enCampana}</b><small>${esc(t.delTotal(pedidos.length ? Math.round((enCampana / pedidos.length) * 100) : 0))}</small></div>
+        <div class="kpi"><span>${esc(t.usuarios)}</span><b>${usuarios.length}</b><small>${esc(t.nSesiones(sesiones.length))}</small></div>
       </section>
-      ${this._buscador('Busca pedido, prenda, cliente, estado, campaña, moneda…')}
+      ${this._buscador(t.buscarAdmin)}
       <div class="card">
-        <div class="card-cab"><h3>Pedidos</h3><span class="cuenta" data-cuenta></span></div>
+        <div class="card-cab"><h3>${esc(t.pedidos)}</h3><span class="cuenta" data-cuenta></span></div>
         <div class="tabla"><table>
-          <thead><tr><th>ID</th><th>Prenda</th><th>Estado</th><th>Cliente</th><th>Fecha</th><th>Campaña</th><th class="num">Desc. empleado</th><th>Moneda</th><th class="num">Total</th></tr></thead>
+          <thead><tr><th>${esc(t.id)}</th><th>${esc(t.prenda)}</th><th>${esc(t.estado)}</th><th>${esc(t.cliente)}</th><th>${esc(t.fecha)}</th><th>${esc(t.campana)}</th><th class="num">${esc(t.desc)}</th><th>${esc(t.moneda)}</th><th class="num">${esc(t.total)}</th></tr></thead>
           <tbody data-filas></tbody>
         </table></div>
       </div>
       <div class="grid2">
-        <div class="card"><div class="card-cab"><h3>Pedidos por campaña</h3></div><div class="barras">${this._reparto(pedidos)}</div></div>
+        <div class="card"><div class="card-cab"><h3>${esc(t.porCampana)}</h3></div><div class="barras">${this._reparto(pedidos)}</div></div>
         <div class="card">
-          <div class="card-cab"><h3>Clientes</h3><span class="cuenta">recibidos de Identidad</span></div>
-          <div class="tabla"><table><thead><tr><th>ID</th><th>Nombre</th><th>Correo</th><th>Rol</th></tr></thead>
+          <div class="card-cab"><h3>${esc(t.clientes)}</h3><span class="cuenta">${esc(t.deIdentidad)}</span></div>
+          <div class="tabla"><table><thead><tr><th>${esc(t.id)}</th><th>${esc(t.nombre)}</th><th>${esc(t.correo)}</th><th>${esc(t.rol)}</th></tr></thead>
           <tbody data-usuarios></tbody></table></div>
-          <p class="nota">Los correos se muestran ocultos en el panel.</p>
+          <p class="nota">${esc(t.correosOcultos)}</p>
         </div>
       </div>
       <div class="grid2">
         <div class="card">
-          <div class="card-cab"><h3>Roles y permisos</h3></div>
-          <div class="tabla"><table><thead><tr><th>Rol</th><th>Permisos</th></tr></thead>
-          <tbody>${roles.map((r) => `<tr><td><span class="rol">${esc(r.nombre)}</span></td><td class="largo">${esc((r.permisos || []).join(', '))}</td></tr>`).join('') || '<tr><td colspan="2" class="vacio">Sin roles.</td></tr>'}</tbody></table></div>
+          <div class="card-cab"><h3>${esc(t.roles)}</h3></div>
+          <div class="tabla"><table><thead><tr><th>${esc(t.rol)}</th><th>${esc(t.permisos)}</th></tr></thead>
+          <tbody>${roles.map((r) => `<tr><td><span class="rol">${esc(r.nombre)}</span></td><td class="largo">${esc((r.permisos || []).join(', '))}</td></tr>`).join('') || `<tr><td colspan="2" class="vacio">${esc(t.sinRoles)}</td></tr>`}</tbody></table></div>
         </div>
         <div class="card">
-          <div class="card-cab"><h3>Últimas sesiones</h3></div>
-          <div class="tabla"><table><thead><tr><th>#</th><th>Inicio</th><th>Modo</th></tr></thead>
-          <tbody>${sesiones.slice(-5).reverse().map((x) => `<tr><td class="id">${x.id}</td><td>${esc(new Date(x.inicio).toLocaleString('es-ES'))}</td><td>${esc(x.modo)}</td></tr>`).join('')}</tbody></table></div>
+          <div class="card-cab"><h3>${esc(t.sesiones)}</h3></div>
+          <div class="tabla"><table><thead><tr><th>#</th><th>${esc(t.inicio)}</th><th>${esc(t.modo)}</th></tr></thead>
+          <tbody>${sesiones.slice(-5).reverse().map((x) => `<tr><td class="id">${esc(x.id)}</td><td>${esc(new Date(x.inicio).toLocaleString(this._prefs.idioma))}</td><td>${esc(x.modo)}</td></tr>`).join('')}</tbody></table></div>
         </div>
       </div>
       <div class="acciones">
-        <button type="button" data-accion="demo">Simular pedido de Compra</button>
-        <button type="button" class="sec" data-accion="reset">Restaurar datos de ejemplo</button>
+        <button type="button" data-accion="demo">${esc(t.demo)}</button>
+        <button type="button" class="sec" data-accion="reset">${esc(t.reset)}</button>
       </div>`;
   }
 }
 
 if (!customElements.get('ucjc-pedidos')) customElements.define('ucjc-pedidos', UcjcDatos);
 
-export default { nombre: 'datos', version: '0.6.0' };
+export default { nombre: 'datos', version: '0.7.0' };

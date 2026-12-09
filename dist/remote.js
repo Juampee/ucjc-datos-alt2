@@ -1,41 +1,57 @@
-function e() {
-	return new Promise((e, t) => {
-		let n = indexedDB.open("ucjc-datos-alt2", 1);
-		n.onupgradeneeded = () => {
-			let e = n.result;
+// src/ucjc-datos.js
+var e = null;
+function t() {
+	return e || (e = new Promise((t, n) => {
+		let r = indexedDB.open("ucjc-datos-alt2", 1);
+		r.onupgradeneeded = () => {
+			let e = r.result;
 			e.objectStoreNames.contains("pedidos") || e.createObjectStore("pedidos", { keyPath: "id" }).createIndex("userId", "userId"), e.objectStoreNames.contains("usuarios") || e.createObjectStore("usuarios", { keyPath: "id" }), e.objectStoreNames.contains("roles") || e.createObjectStore("roles", { keyPath: "nombre" }), e.objectStoreNames.contains("sesiones") || e.createObjectStore("sesiones", {
 				keyPath: "id",
 				autoIncrement: !0
 			});
-		}, n.onsuccess = () => e(n.result), n.onerror = () => t(n.error);
+		}, r.onsuccess = () => {
+			let n = r.result;
+			n.onversionchange = () => {
+				n.close(), e = null;
+			}, n.onclose = () => {
+				e = null;
+			}, t(n);
+		}, r.onerror = () => {
+			e = null, n(r.error);
+		};
+	}), e);
+}
+var n = Promise.resolve(), r = (e) => {
+	let t = n.then(e);
+	return n = t.catch(() => {}), t;
+};
+async function i(e, n, r) {
+	let i = await t();
+	return new Promise((t, a) => {
+		let o = i.transaction(e, n), s = r(o.objectStore(e));
+		o.oncomplete = () => t(s && "result" in s ? s.result : void 0), o.onerror = () => a(o.error);
 	});
 }
-async function t(t, n, r) {
-	let i = await e();
-	return new Promise((e, a) => {
-		let o = i.transaction(t, n), s = r(o.objectStore(t));
-		o.oncomplete = () => e(s && "result" in s ? s.result : void 0), o.onerror = () => a(o.error);
-	});
-}
-var n = {
-	todos: (e) => t(e, "readonly", (e) => e.getAll()),
-	guardar: (e, n) => t(e, "readwrite", (e) => e.put(n)),
-	borrarTodo: (e) => t(e, "readwrite", (e) => e.clear()),
+var a = {
+	todos: (e) => i(e, "readonly", (e) => e.getAll()),
+	guardar: (e, t) => i(e, "readwrite", (e) => e.put(t)),
+	borrarTodo: (e) => i(e, "readwrite", (e) => e.clear()),
 	async pedidosGuardados(e) {
 		let t = await this.todos("pedidos");
 		return e == null ? t : t.filter((t) => t.userId === e);
 	},
-	sesionesGuardadas: () => n.todos("sesiones"),
+	sesionesGuardadas: () => a.todos("sesiones"),
 	async guardarPedido(e) {
 		let t = {
 			descuentoEmpleado: 0,
+			creadoEn: e.creadoEn || (/* @__PURE__ */ new Date()).toISOString(),
 			...e
 		};
 		return await this.guardar("pedidos", t), t;
 	}
 };
-async function r() {
-	if (!(await n.todos("pedidos")).length) {
+async function o() {
+	if (!(await a.todos("pedidos")).length) {
 		for (let e of [
 			{
 				id: "PED-123",
@@ -154,58 +170,67 @@ async function r() {
 					cantidad: 1
 				}]
 			}
-		]) await n.guardar("pedidos", e);
-		await n.guardar("usuarios", {
+		]) await a.guardar("pedidos", e);
+		await a.guardar("usuarios", {
 			id: "u1",
 			nombre: "Ana Ruiz",
 			email: "ana@ucjc.edu",
 			rol: "cliente"
-		}), await n.guardar("usuarios", {
+		}), await a.guardar("usuarios", {
 			id: "u2",
 			nombre: "Luis Pérez",
 			email: "luis@ucjc.edu",
 			rol: "empleado"
-		}), await n.guardar("usuarios", {
+		}), await a.guardar("usuarios", {
 			id: "u3",
 			nombre: "Marta Gil",
 			email: "marta@ucjc.edu",
 			rol: "cliente"
-		}), await n.guardar("roles", {
+		}), await a.guardar("roles", {
 			nombre: "cliente",
 			permisos: ["ver-pedidos-propios"]
-		}), await n.guardar("roles", {
+		}), await a.guardar("roles", {
 			nombre: "empleado",
 			permisos: ["ver-pedidos-propios", "descuento"]
-		}), await n.guardar("roles", {
+		}), await a.guardar("roles", {
 			nombre: "admin",
 			permisos: ["*"]
 		});
 	}
 }
-var i = [
+var s = [
 	"EUR",
 	"USD",
 	"GBP"
-], a = (e) => {
+], c = (e) => {
 	let t = String(e ?? "").trim().toUpperCase();
-	return i.includes(t) ? t : "EUR";
-}, o = (e, t) => Number(e || 0).toLocaleString("es-ES", {
-	style: "currency",
-	currency: a(t)
-}), s = (e) => {
+	return s.includes(t) ? t : "EUR";
+}, l = "es-ES", u = (e, t) => {
+	try {
+		return Number(e || 0).toLocaleString(l, {
+			style: "currency",
+			currency: c(t)
+		});
+	} catch {
+		return Number(e || 0).toLocaleString("es-ES", {
+			style: "currency",
+			currency: c(t)
+		});
+	}
+}, d = (e) => {
 	let t = {};
 	e.forEach((e) => {
-		let n = a(e.moneda);
+		let n = c(e.moneda);
 		t[n] = (t[n] || 0) + Number(e.total || 0);
 	});
 	let n = Object.keys(t);
-	return n.length ? n.map((e) => o(t[e], e)).join("<br>") : o(0, "EUR");
+	return n.length ? n.map((e) => u(t[e], e)).join("<br>") : u(0, "EUR");
 };
-function c(e) {
+function f(e) {
 	let t = 1 + (4 - new Date(Date.UTC(e, 10, 1)).getUTCDay() + 7) % 7 + 21 + 1, n = Date.UTC(e, 10, t);
 	return [n, n + 2592e5];
 }
-var l = {
+var p = {
 	"black-friday": {
 		etiqueta: "Black Friday",
 		clase: "c-bf"
@@ -231,25 +256,25 @@ var l = {
 		clase: "c-normal"
 	}
 };
-function u(e) {
+function m(e) {
 	let t = Date.parse(String(e || "").slice(0, 10) + "T00:00:00Z");
 	if (Number.isNaN(t)) return {
 		codigo: "normal",
 		etiqueta: "Normal"
 	};
-	let n = new Date(t), r = n.getUTCFullYear(), i = n.getUTCMonth() + 1, a = n.getUTCDate(), [o, s] = c(r);
+	let n = new Date(t), r = n.getUTCFullYear(), i = n.getUTCMonth() + 1, a = n.getUTCDate(), [o, s] = f(r);
 	return ((e) => ({
 		codigo: e === "normal" ? "normal" : `${e}-${r}`,
-		etiqueta: l[e].etiqueta
+		etiqueta: p[e].etiqueta
 	}))(t >= o && t <= s ? "black-friday" : i === 2 && a >= 7 && a <= 14 ? "san-valentin" : i === 12 && a >= 1 || i === 1 && a <= 6 ? "navidad" : i === 1 ? "rebajas" : i === 9 ? "vuelta-campus" : "normal");
 }
-var d = (e) => e && e.campana && e.campana.etiqueta ? e.campana : u(e && e.fecha), f = (e) => (l[Object.keys(l).find((t) => String(e.codigo || "").startsWith(t))] || l.normal).clase, p = (e) => String(e ?? "").replace(/[&<>"']/g, (e) => ({
+var h = (e) => e && e.campana && e.campana.etiqueta ? e.campana : m(e && e.fecha), g = (e) => (p[Object.keys(p).find((t) => String(e.codigo || "").startsWith(t))] || p.normal).clase, _ = (e) => String(e ?? "").replace(/[&<>"']/g, (e) => ({
 	"&": "&amp;",
 	"<": "&lt;",
 	">": "&gt;",
 	"\"": "&quot;",
 	"'": "&#39;"
-})[e]), m = {
+})[e]), v = {
 	ink: "var(--ucjc-ink, #1a242c)",
 	muted: "var(--ucjc-muted, #5a6a76)",
 	fog: "var(--ucjc-fog, #f3f6f4)",
@@ -266,128 +291,400 @@ var d = (e) => e && e.campana && e.campana.etiqueta ? e.campana : u(e && e.fecha
 	spaceLg: "var(--ucjc-space-lg, 1.25rem)",
 	ease: "var(--ucjc-ease, cubic-bezier(.2, .8, .2, 1))"
 };
-m.edge = `var(--ucjc-edge, color-mix(in srgb, ${m.brand} 14%, transparent))`;
-var h = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, g = (e, t, n) => `color-mix(in srgb, ${e} ${t}%, ${n})`, _ = (e) => `calc(${m.space} * ${e})`, v = (e) => `background:${g(e, 14, m.panel)};color:${g(e, 85, m.ink)};border:1px solid ${h(e, 28)}`, y = `
-  :host { display:block; width:100%; min-width:0; contain:inline-size; font-family:${m.sans}; color:${m.ink}; }
+v.edge = `var(--ucjc-edge, color-mix(in srgb, ${v.brand} 14%, transparent))`;
+var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) => `color-mix(in srgb, ${e} ${t}%, ${n})`, x = (e) => `calc(${v.space} * ${e})`, S = (e) => `background:${b(e, 14, v.panel)};color:${b(e, 85, v.ink)};border:1px solid ${y(e, 28)}`, C = `
+  :host { display:block; width:100%; min-width:0; contain:inline-size; font-family:${v.sans}; color:${v.ink}; }
   * { box-sizing:border-box; }
   [hidden] { display:none; }
-  .wrap { container-type:inline-size; container-name:datos; background:${m.fog}; border:1px solid ${m.edge}; border-radius:calc(${m.radius} * 2); padding:${m.spaceLg}; }
-  header { display:flex; align-items:flex-start; justify-content:space-between; gap:${m.space}; flex-wrap:wrap; margin-bottom:${m.spaceLg}; }
-  .eyebrow { margin:0 0 4px; font-size:.68rem; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:${m.bright}; }
-  h2 { margin:0; font-family:${m.display}; font-weight:800; font-size:1.9rem; line-height:1; letter-spacing:-.02em; color:${m.brand}; }
-  .sub { color:${m.muted}; font-size:.82rem; margin-top:${_(.4)}; }
-  .badge { background:${m.brand}; color:${m.panel}; border-radius:${m.radius}; padding:${_(.35)} ${_(.8)}; font-size:.7rem; font-weight:700; letter-spacing:.08em; }
-  .camp-activa { display:inline-flex; align-items:center; gap:${_(.5)}; margin-top:${_(.6)}; font-size:.8rem; color:${m.muted}; }
-  .camp-activa i { width:7px; height:7px; border-radius:50%; background:${m.warn}; box-shadow:0 0 0 4px ${h(m.warn, 18)}; }
-  .kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:${m.space}; margin-bottom:${m.space}; }
-  .kpi { background:${m.panel}; border:1px solid ${m.edge}; border-radius:${m.radius}; padding:${_(1.1)} ${_(1.3)}; position:relative; overflow:hidden; }
-  .kpi::after { content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:${m.bright}; }
-  .kpi span { color:${m.muted}; font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.1em; }
-  .kpi b { display:block; margin-top:${_(.4)}; font-family:${m.display}; font-weight:700; font-size:2rem; line-height:1.05; color:${m.brand}; font-variant-numeric:tabular-nums lining-nums; }
+  .wrap { container-type:inline-size; container-name:datos; background:${v.fog}; border:1px solid ${v.edge}; border-radius:calc(${v.radius} * 2); padding:${v.spaceLg}; }
+  header { display:flex; align-items:flex-start; justify-content:space-between; gap:${v.space}; flex-wrap:wrap; margin-bottom:${v.spaceLg}; }
+  .eyebrow { margin:0 0 4px; font-size:.68rem; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:${v.bright}; }
+  h2 { margin:0; font-family:${v.display}; font-weight:800; font-size:1.9rem; line-height:1; letter-spacing:-.02em; color:${v.brand}; }
+  .sub { color:${v.muted}; font-size:.82rem; margin-top:${x(.4)}; }
+  .badge { background:${v.brand}; color:${v.panel}; border-radius:${v.radius}; padding:${x(.35)} ${x(.8)}; font-size:.7rem; font-weight:700; letter-spacing:.08em; }
+  .camp-activa { display:inline-flex; align-items:center; gap:${x(.5)}; margin-top:${x(.6)}; font-size:.8rem; color:${v.muted}; }
+  .camp-activa i { width:7px; height:7px; border-radius:50%; background:${v.warn}; box-shadow:0 0 0 4px ${y(v.warn, 18)}; }
+  .kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:${v.space}; margin-bottom:${v.space}; }
+  .kpi { background:${v.panel}; border:1px solid ${v.edge}; border-radius:${v.radius}; padding:${x(1.1)} ${x(1.3)}; position:relative; overflow:hidden; }
+  .kpi::after { content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:${v.bright}; }
+  .kpi span { color:${v.muted}; font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.1em; }
+  .kpi b { display:block; margin-top:${x(.4)}; font-family:${v.display}; font-weight:700; font-size:2rem; line-height:1.05; color:${v.brand}; font-variant-numeric:tabular-nums lining-nums; }
   .kpi b.multi { font-size:1.05rem; line-height:1.45; }
-  .kpi small { display:block; margin-top:2px; color:${m.muted}; font-size:.74rem; }
-  .card { background:${m.panel}; border:1px solid ${m.edge}; border-radius:${m.radius}; padding:${m.spaceLg}; margin-bottom:${m.space}; min-width:0; }
-  .card-cab { display:flex; justify-content:space-between; align-items:baseline; gap:${m.space}; margin-bottom:${m.space}; flex-wrap:wrap; }
-  .card h3 { margin:0; font-family:${m.display}; font-weight:700; font-size:1.15rem; color:${m.brand}; }
-  .cuenta { font-size:.76rem; color:${m.muted}; }
+  .kpi small { display:block; margin-top:2px; color:${v.muted}; font-size:.74rem; }
+  .card { background:${v.panel}; border:1px solid ${v.edge}; border-radius:${v.radius}; padding:${v.spaceLg}; margin-bottom:${v.space}; min-width:0; }
+  .card-cab { display:flex; justify-content:space-between; align-items:baseline; gap:${v.space}; margin-bottom:${v.space}; flex-wrap:wrap; }
+  .card h3 { margin:0; font-family:${v.display}; font-weight:700; font-size:1.15rem; color:${v.brand}; }
+  .cuenta { font-size:.76rem; color:${v.muted}; }
   .tabla { overflow-x:auto; }
   table { width:100%; border-collapse:collapse; font-size:.86rem; }
-  th { text-align:left; color:${m.muted}; font-weight:700; font-size:.66rem; text-transform:uppercase; letter-spacing:.1em; padding:${_(.6)} ${_(.7)}; border-bottom:1px solid ${m.edge}; white-space:nowrap; }
-  td { padding:${_(.75)} ${_(.7)}; border-bottom:1px solid ${m.mist}; white-space:nowrap; }
+  th { text-align:left; color:${v.muted}; font-weight:700; font-size:.66rem; text-transform:uppercase; letter-spacing:.1em; padding:${x(.6)} ${x(.7)}; border-bottom:1px solid ${v.edge}; white-space:nowrap; }
+  td { padding:${x(.75)} ${x(.7)}; border-bottom:1px solid ${v.mist}; white-space:nowrap; }
   td.largo { white-space:normal; min-width:140px; }
-  tbody tr { transition:background .2s ${m.ease}; }
-  tbody tr:hover { background:${g(m.bright, 5, m.panel)}; }
+  tbody tr { transition:background .2s ${v.ease}; }
+  tbody tr:hover { background:${b(v.bright, 5, v.panel)}; }
   tr:last-child td { border-bottom:none; }
-  .id { font-weight:700; color:${m.brand}; font-variant-numeric:tabular-nums; }
+  .id { font-weight:700; color:${v.brand}; font-variant-numeric:tabular-nums; }
   .num { text-align:right; font-variant-numeric:tabular-nums lining-nums; }
   .total { font-weight:700; }
-  .vacio { color:${m.muted}; padding:${m.spaceLg} ${_(.3)}; text-align:center; font-style:italic; }
-  mark { background:${h(m.bright, 22)}; color:inherit; border-radius:3px; padding:0 1px; }
-  .estado, .campana, .moneda, .rol { display:inline-block; padding:2px ${_(.6)}; border-radius:${m.radius}; font-size:.72rem; font-weight:600; white-space:nowrap; }
-  .e-pagado { ${v(m.bright)} } .e-preparando { ${v(m.warn)} } .e-en-reparto { ${v(m.brand)} } .e-entregado { ${v(m.leaf)} } .e-otro { ${v(m.muted)} }
-  .c-bf { background:${m.ink}; color:${m.panel}; border:1px solid ${m.ink}; } .c-sv { ${v(m.warn)} } .c-nav { ${v(m.leaf)} }
-  .c-reb { ${v(m.bright)} } .c-vc { ${v(m.brand)} } .c-normal { ${v(m.muted)} }
-  .moneda, .rol { ${v(m.brand)} }
-  .buscador { display:flex; gap:${_(.6)}; flex-wrap:wrap; align-items:center; margin-bottom:${m.space}; }
-  .caja-busqueda { flex:1 1 260px; display:flex; align-items:center; gap:${_(.6)}; background:${m.panel}; border:1px solid ${m.edge}; border-radius:${m.radius}; padding:0 ${_(.5)} 0 ${m.space}; color:${m.muted}; transition:border-color .2s, box-shadow .2s; }
-  .caja-busqueda:focus-within { border-color:${m.bright}; box-shadow:0 0 0 4px ${h(m.bright, 14)}; }
-  .caja-busqueda input { flex:1; min-width:0; border:0; outline:0; background:none; font:inherit; font-size:.9rem; padding:${_(.85)} 0; color:${m.ink}; }
-  .caja-busqueda button { padding:${_(.3)} ${_(.6)}; }
+  .vacio { color:${v.muted}; padding:${v.spaceLg} ${x(.3)}; text-align:center; font-style:italic; }
+  mark { background:${y(v.bright, 22)}; color:inherit; border-radius:3px; padding:0 1px; }
+  .estado, .campana, .moneda, .rol { display:inline-block; padding:2px ${x(.6)}; border-radius:${v.radius}; font-size:.72rem; font-weight:600; white-space:nowrap; }
+  .e-pagado { ${S(v.bright)} } .e-preparando { ${S(v.warn)} } .e-en-reparto { ${S(v.brand)} } .e-entregado { ${S(v.leaf)} } .e-otro { ${S(v.muted)} }
+  .c-bf { background:${v.ink}; color:${v.panel}; border:1px solid ${v.ink}; } .c-sv { ${S(v.warn)} } .c-nav { ${S(v.leaf)} }
+  .c-reb { ${S(v.bright)} } .c-vc { ${S(v.brand)} } .c-normal { ${S(v.muted)} }
+  .moneda, .rol { ${S(v.brand)} }
+  .buscador { display:flex; gap:${x(.6)}; flex-wrap:wrap; align-items:center; margin-bottom:${v.space}; }
+  .caja-busqueda { flex:1 1 260px; display:flex; align-items:center; gap:${x(.6)}; background:${v.panel}; border:1px solid ${v.edge}; border-radius:${v.radius}; padding:0 ${x(.5)} 0 ${v.space}; color:${v.muted}; transition:border-color .2s, box-shadow .2s; }
+  .caja-busqueda:focus-within { border-color:${v.bright}; box-shadow:0 0 0 4px ${y(v.bright, 14)}; }
+  .caja-busqueda input { flex:1; min-width:0; border:0; outline:0; background:none; font:inherit; font-size:.9rem; padding:${x(.85)} 0; color:${v.ink}; }
+  .caja-busqueda button { padding:${x(.3)} ${x(.6)}; }
   .filtros { display:flex; gap:4px; flex-wrap:wrap; }
-  .filtro { background:${m.panel}; color:${m.muted}; border:1px solid ${m.edge}; }
-  .filtro[aria-pressed="true"] { background:${m.brand}; color:${m.panel}; border-color:${m.brand}; }
-  select { font:inherit; font-size:.82rem; color:${m.ink}; background:${m.panel}; border:1px solid ${m.edge}; border-radius:${m.radius}; padding:${_(.65)} ${_(.8)}; }
-  .barras { display:flex; flex-direction:column; gap:${_(.6)}; }
-  .barra { display:grid; grid-template-columns:140px 1fr 32px; align-items:center; gap:${m.space}; font-size:.82rem; }
-  .barra i { display:block; height:8px; border-radius:${m.radius}; background:${m.mist}; overflow:hidden; }
-  .barra i em { display:block; height:100%; border-radius:${m.radius}; background:${m.bright}; transition:width .8s ${m.ease}; }
+  .filtro { background:${v.panel}; color:${v.muted}; border:1px solid ${v.edge}; }
+  .filtro[aria-pressed="true"] { background:${v.brand}; color:${v.panel}; border-color:${v.brand}; }
+  select { font:inherit; font-size:.82rem; color:${v.ink}; background:${v.panel}; border:1px solid ${v.edge}; border-radius:${v.radius}; padding:${x(.65)} ${x(.8)}; }
+  .barras { display:flex; flex-direction:column; gap:${x(.6)}; }
+  .barra { display:grid; grid-template-columns:140px 1fr 32px; align-items:center; gap:${v.space}; font-size:.82rem; }
+  .barra i { display:block; height:8px; border-radius:${v.radius}; background:${v.mist}; overflow:hidden; }
+  .barra i em { display:block; height:100%; border-radius:${v.radius}; background:${v.bright}; transition:width .8s ${v.ease}; }
   .barra b { text-align:right; font-variant-numeric:tabular-nums; }
-  .acciones { display:flex; gap:${_(.6)}; flex-wrap:wrap; margin-top:${m.space}; }
-  button { font:inherit; font-size:.82rem; font-weight:600; border:1px solid ${m.brand}; border-radius:${m.radius}; padding:${_(.65)} ${_(1.1)}; cursor:pointer; background:${m.brand}; color:${m.panel}; transition:background .2s, border-color .2s, color .2s; }
-  button:hover { background:${m.bright}; border-color:${m.bright}; }
-  button.sec { background:${m.panel}; color:${m.brand}; border-color:${m.edge}; }
-  button.sec:hover { border-color:${m.bright}; }
-  .filtro:hover { color:${m.brand}; background:${m.fog}; border-color:${m.bright}; }
-  button:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid ${m.bright}; outline-offset:2px; }
-  .grid2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:${m.space}; }
-  .nota { margin:${_(.6)} 0 0; font-size:.72rem; color:${m.muted}; }
-  .abrir { width:22px; height:22px; padding:0; margin-right:${_(.4)}; border-radius:${m.radius}; background:${m.panel}; color:${m.brand}; border:1px solid ${m.edge}; font-size:1rem; line-height:1; transition:transform .25s ${m.ease}, background .2s; vertical-align:middle; }
-  .abrir:hover { background:${m.fog}; }
-  tr.abierta .abrir { transform:rotate(90deg); background:${m.brand}; color:${m.panel}; border-color:${m.brand}; }
-  tr.abierta td { border-bottom-color:transparent; background:${g(m.bright, 5, m.panel)}; }
-  tr.detalle td { background:${g(m.bright, 5, m.panel)}; padding:0 ${_(.7)} ${m.space} ${_(2.6)}; white-space:normal; }
-  table.lineas { font-size:.8rem; background:${m.panel}; border:1px solid ${m.edge}; border-radius:${m.radius}; }
-  table.lineas th { padding:${_(.45)} ${_(.7)}; } table.lineas td { padding:${_(.45)} ${_(.7)}; background:${m.panel}; }
-  .cartel { display:flex; justify-content:space-between; align-items:center; gap:${m.space}; flex-wrap:wrap; margin-bottom:${m.space}; padding:${m.spaceLg}; border-radius:${m.radius}; background:${m.ink}; color:${m.panel}; position:relative; overflow:hidden; }
-  .cartel::after { content:""; position:absolute; inset:auto -10% -60% 40%; height:140%; background:radial-gradient(closest-side, ${h(m.bright, 45)}, transparent); pointer-events:none; }
+  .acciones { display:flex; gap:${x(.6)}; flex-wrap:wrap; margin-top:${v.space}; }
+  button { font:inherit; font-size:.82rem; font-weight:600; border:1px solid ${v.brand}; border-radius:${v.radius}; padding:${x(.65)} ${x(1.1)}; cursor:pointer; background:${v.brand}; color:${v.panel}; transition:background .2s, border-color .2s, color .2s; }
+  button:hover { background:${v.bright}; border-color:${v.bright}; }
+  button.sec { background:${v.panel}; color:${v.brand}; border-color:${v.edge}; }
+  button.sec:hover { border-color:${v.bright}; }
+  .filtro:hover { color:${v.brand}; background:${v.fog}; border-color:${v.bright}; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid ${v.bright}; outline-offset:2px; }
+  .grid2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:${v.space}; }
+  .nota { margin:${x(.6)} 0 0; font-size:.72rem; color:${v.muted}; }
+  .abrir { width:22px; height:22px; padding:0; margin-right:${x(.4)}; border-radius:${v.radius}; background:${v.panel}; color:${v.brand}; border:1px solid ${v.edge}; font-size:1rem; line-height:1; transition:transform .25s ${v.ease}, background .2s; vertical-align:middle; }
+  .abrir:hover { background:${v.fog}; }
+  tr.abierta .abrir { transform:rotate(90deg); background:${v.brand}; color:${v.panel}; border-color:${v.brand}; }
+  tr.abierta td { border-bottom-color:transparent; background:${b(v.bright, 5, v.panel)}; }
+  tr.detalle td { background:${b(v.bright, 5, v.panel)}; padding:0 ${x(.7)} ${v.space} ${x(2.6)}; white-space:normal; }
+  table.lineas { font-size:.8rem; background:${v.panel}; border:1px solid ${v.edge}; border-radius:${v.radius}; }
+  table.lineas th { padding:${x(.45)} ${x(.7)}; } table.lineas td { padding:${x(.45)} ${x(.7)}; background:${v.panel}; }
+  .cartel { display:flex; justify-content:space-between; align-items:center; gap:${v.space}; flex-wrap:wrap; margin-bottom:${v.space}; padding:${v.spaceLg}; border-radius:${v.radius}; background:${v.ink}; color:${v.panel}; position:relative; overflow:hidden; }
+  .cartel::after { content:""; position:absolute; inset:auto -10% -60% 40%; height:140%; background:radial-gradient(closest-side, ${y(v.bright, 45)}, transparent); pointer-events:none; }
   .cartel > * { position:relative; z-index:1; }
   .cartel p { margin:0; }
-  .cartel-eti { font-size:.66rem; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:${g(m.bright, 50, m.panel)}; }
-  .cartel-tit { font-family:${m.display}; font-weight:800; font-size:1.8rem; line-height:1.1; letter-spacing:-.02em; }
-  .cartel-sub { font-size:.8rem; color:${h(m.panel, 75)}; margin-top:2px; }
-  button.claro { background:transparent; color:${m.panel}; border-color:${h(m.panel, 40)}; }
-  button.claro:hover { background:${m.panel}; color:${m.ink}; border-color:${m.panel}; }
-  .mios { border-left:3px solid ${m.leaf}; }
-  .mios-lista { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:${_(.6)}; }
-  .mio { display:grid; grid-template-columns:auto 1fr; gap:2px ${_(.6)}; align-items:center; padding:${_(.7)}; border:1px solid ${m.edge}; border-radius:${m.radius}; font-size:.8rem; background:${m.fog}; }
-  .mio b { color:${m.brand}; } .mio span:not(.estado) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .cartel-eti { font-size:.66rem; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:${b(v.bright, 50, v.panel)}; }
+  .cartel-tit { font-family:${v.display}; font-weight:800; font-size:1.8rem; line-height:1.1; letter-spacing:-.02em; }
+  .cartel-sub { font-size:.8rem; color:${y(v.panel, 75)}; margin-top:2px; }
+  button.claro { background:transparent; color:${v.panel}; border-color:${y(v.panel, 40)}; }
+  button.claro:hover { background:${v.panel}; color:${v.ink}; border-color:${v.panel}; }
+  .mios { border-left:3px solid ${v.leaf}; }
+  .mios-lista { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:${x(.6)}; }
+  .mio { display:grid; grid-template-columns:auto 1fr; gap:2px ${x(.6)}; align-items:center; padding:${x(.7)}; border:1px solid ${v.edge}; border-radius:${v.radius}; font-size:.8rem; background:${v.fog}; }
+  .mio b { color:${v.brand}; } .mio span:not(.estado) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .mio strong { text-align:right; }
+  .mio small { grid-column:1 / -1; color:${v.muted}; font-size:.72rem; }
+  .card-cab h3 { margin-right:auto; }
+  button.mini { padding:${x(.35)} ${x(.7)}; font-size:.74rem; }
+  .avisos { display:grid; gap:${x(.5)}; margin-bottom:${v.space}; }
+  .aviso { display:flex; align-items:center; gap:${x(.8)}; padding:${x(.8)} ${x(1.1)}; border-radius:${v.radius}; border:1px solid ${v.edge}; background:${v.panel}; animation:entra .35s ${v.ease} both; }
+  .aviso div { display:grid; gap:1px; min-width:0; }
+  .aviso b { font-size:.86rem; } .aviso small { color:${v.muted}; font-size:.76rem; }
+  .aviso svg { flex:none; }
+  .a-carrito { border-left:3px solid ${v.bright}; } .a-carrito svg { color:${v.bright}; }
+  .a-curso { border-left:3px solid ${v.warn}; background:${b(v.warn, 6, v.panel)}; }
+  .a-sel { border-left:3px solid ${v.leaf}; } .a-sel svg { color:${v.leaf}; }
+  .punto { flex:none; width:10px; height:10px; border-radius:50%; background:${v.warn}; box-shadow:0 0 0 0 ${y(v.warn, 50)}; animation:late 1.6s infinite; }
+  @keyframes entra { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
+  @keyframes late { 70% { box-shadow:0 0 0 8px ${y(v.warn, 0)}; } 100% { box-shadow:0 0 0 0 ${y(v.warn, 0)}; } }
+  @media (prefers-reduced-motion: reduce) { .aviso, .punto { animation:none; } }
+  /* Densidad compacta (preferencias-cambiadas@1) */
+  :host([data-compacta]) .wrap { padding:${v.space}; }
+  :host([data-compacta]) .card { padding:${v.space}; margin-bottom:${x(.6)}; }
+  :host([data-compacta]) td { padding:${x(.4)} ${x(.6)}; }
+  :host([data-compacta]) th { padding:${x(.4)} ${x(.6)}; }
+  :host([data-compacta]) .kpi { padding:${x(.7)} ${x(.9)}; }
+  :host([data-compacta]) .kpi b { font-size:1.5rem; }
+  :host([data-compacta]) header { margin-bottom:${v.space}; }
+  :host([data-compacta]) .mio { padding:${x(.45)}; }
   @container datos (max-width:760px) {
     .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
     .grid2 { grid-template-columns:1fr; }
     .barra { grid-template-columns:110px 1fr 28px; }
   }
   @container datos (max-width:420px) { .kpis { grid-template-columns:1fr; } h2 { font-size:1.5rem; } }
-`, b = (e) => {
+`, w = (e) => {
 	let [t, n] = String(e || "").split("@");
 	return n ? `${t.slice(0, 1)}***@${n}` : e ? "***" : "—";
-}, x = (e) => String(e ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""), S = [
+}, T = (e) => String(e ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""), E = [
 	"pagado",
 	"preparando",
 	"en reparto",
 	"entregado"
-], C = class extends HTMLElement {
+], D = {
+	pedido1: "ucjc:compra:pedido-confirmado@1",
+	pedido2: "ucjc:compra:pedido-confirmado@2",
+	sesion: "ucjc:identidad:sesion-cambiada@1",
+	campana: "ucjc:descubrimiento:campana-cambiada@1",
+	moneda: "ucjc:descubrimiento:moneda-cambiada@1",
+	lista: "ucjc:datos:lista-pedidos-cambiada@1",
+	carrito: "ucjc:compra:carrito-cambiado@1",
+	preferencias: "ucjc:identidad:preferencias-cambiadas@1",
+	seleccion: "ucjc:descubrimiento:seleccion-cambiada@1",
+	checkout: "ucjc:compra:checkout-iniciado@1"
+}, O = {
+	es: {
+		misPedidos: "Mis pedidos",
+		panel: "Panel de datos",
+		panelSub: "Pedidos, campañas, usuarios y sesiones de la tienda",
+		tusPedidos: "Tus pedidos",
+		pedidos: "Pedidos",
+		clientes: "Clientes",
+		deIdentidad: "recibidos de Identidad",
+		porCampana: "Pedidos por campaña",
+		roles: "Roles y permisos",
+		sesiones: "Últimas sesiones",
+		permisos: "Permisos",
+		rol: "Rol",
+		inicio: "Inicio",
+		modo: "Modo",
+		nombre: "Nombre",
+		correo: "Correo",
+		correosOcultos: "Los correos se muestran ocultos en el panel.",
+		sinSesion: "Sesión cerrada: la lista está vacía. Inicia sesión para ver tus pedidos.",
+		aunNo: "Aún no tienes pedidos.",
+		ninguno: "Ningún pedido coincide.",
+		sinPedidos: "Sin pedidos todavía.",
+		ningunoCon: (e) => `Ningún pedido coincide con «${e}».`,
+		ningunUsuario: "Ningún usuario coincide.",
+		sinRoles: "Sin roles.",
+		sinDetalle: "Sin detalle de productos.",
+		producto: "Producto",
+		cantidad: "Cantidad",
+		precio: "Precio",
+		subtotal: "Subtotal",
+		id: "ID",
+		prenda: "Prenda",
+		estado: "Estado",
+		cliente: "Cliente",
+		fecha: "Fecha",
+		campana: "Campaña",
+		desc: "Desc. empleado",
+		moneda: "Moneda",
+		total: "Total",
+		todos: "Todos",
+		todasCampanas: "Todas las campañas",
+		buscarAdmin: "Busca pedido, prenda, cliente, estado, campaña, moneda…",
+		buscarMios: "Busca por pedido, producto, estado, campaña…",
+		buscarAria: "Buscar pedidos",
+		limpiar: "Borrar búsqueda",
+		nPedidos: (e) => `${e} pedido${e === 1 ? "" : "s"}`,
+		nDeM: (e, t) => `${e} de ${t} pedidos`,
+		entregados: (e) => `${e} entregados`,
+		ingresos: "Ingresos",
+		enCampana: "En campaña",
+		delTotal: (e) => `${e} % del total`,
+		usuarios: "Usuarios",
+		nSesiones: (e) => `${e} sesiones`,
+		actualizar: "Actualizar lista",
+		demo: "Simular pedido de Compra",
+		reset: "Restaurar datos de ejemplo",
+		pedidosDe: (e) => `Pedidos de ${e}`,
+		campanaActiva: "Campaña activa",
+		campanaSub: "Los pedidos que lleguen ahora se guardan con esta campaña.",
+		ocultar: "Ocultar cartel",
+		catalogoEn: "Catálogo en",
+		verProductos: (e) => `Ver productos de ${e}`,
+		carrito: (e) => `Tienes un carrito sin terminar · ${e} unidad${e === 1 ? "" : "es"}`,
+		carritoSub: "Termina la compra en el carrito para que aparezca aquí.",
+		enCurso: "Pedido en curso",
+		enCursoSub: (e, t) => `${e} unidad${e === 1 ? "" : "es"} · ${t}. Aparecerá aquí al confirmarlo.`,
+		mirando: (e) => `Estás mirando ${e}`,
+		yaPedido: (e) => `Ya lo pediste en ${e}.`,
+		noPedido: "Todavía no lo has pedido.",
+		enTienda: (e) => e ? `Está en ${e} pedido${e === 1 ? "" : "s"} de la tienda.` : "Nadie lo ha pedido todavía.",
+		estados: {
+			pagado: "pagado",
+			preparando: "preparando",
+			"en reparto": "en reparto",
+			entregado: "entregado"
+		}
+	},
+	en: {
+		misPedidos: "My orders",
+		panel: "Data panel",
+		panelSub: "Store orders, campaigns, users and sessions",
+		tusPedidos: "Your orders",
+		pedidos: "Orders",
+		clientes: "Customers",
+		deIdentidad: "received from Identity",
+		porCampana: "Orders by campaign",
+		roles: "Roles and permissions",
+		sesiones: "Latest sessions",
+		permisos: "Permissions",
+		rol: "Role",
+		inicio: "Start",
+		modo: "Mode",
+		nombre: "Name",
+		correo: "Email",
+		correosOcultos: "Emails are masked in the panel.",
+		sinSesion: "Signed out: the list is empty. Sign in to see your orders.",
+		aunNo: "You have no orders yet.",
+		ninguno: "No orders match.",
+		sinPedidos: "No orders yet.",
+		ningunoCon: (e) => `No orders match “${e}”.`,
+		ningunUsuario: "No users match.",
+		sinRoles: "No roles.",
+		sinDetalle: "No product details.",
+		producto: "Product",
+		cantidad: "Quantity",
+		precio: "Price",
+		subtotal: "Subtotal",
+		id: "ID",
+		prenda: "Item",
+		estado: "Status",
+		cliente: "Customer",
+		fecha: "Date",
+		campana: "Campaign",
+		desc: "Staff disc.",
+		moneda: "Currency",
+		total: "Total",
+		todos: "All",
+		todasCampanas: "All campaigns",
+		buscarAdmin: "Search order, item, customer, status, campaign, currency…",
+		buscarMios: "Search by order, product, status, campaign…",
+		buscarAria: "Search orders",
+		limpiar: "Clear search",
+		nPedidos: (e) => `${e} order${e === 1 ? "" : "s"}`,
+		nDeM: (e, t) => `${e} of ${t} orders`,
+		entregados: (e) => `${e} delivered`,
+		ingresos: "Revenue",
+		enCampana: "In a campaign",
+		delTotal: (e) => `${e} % of total`,
+		usuarios: "Users",
+		nSesiones: (e) => `${e} sessions`,
+		actualizar: "Refresh list",
+		demo: "Simulate an order from Checkout",
+		reset: "Restore sample data",
+		pedidosDe: (e) => `Orders of ${e}`,
+		campanaActiva: "Active campaign",
+		campanaSub: "Orders placed now are saved with this campaign.",
+		ocultar: "Hide banner",
+		catalogoEn: "Catalogue in",
+		verProductos: (e) => `Show products of ${e}`,
+		carrito: (e) => `You have an unfinished cart · ${e} item${e === 1 ? "" : "s"}`,
+		carritoSub: "Finish checking out and the order will show up here.",
+		enCurso: "Order in progress",
+		enCursoSub: (e, t) => `${e} item${e === 1 ? "" : "s"} · ${t}. It will appear here once confirmed.`,
+		mirando: (e) => `You are looking at ${e}`,
+		yaPedido: (e) => `You already ordered it in ${e}.`,
+		noPedido: "You have not ordered it yet.",
+		enTienda: (e) => e ? `It is in ${e} store order${e === 1 ? "" : "s"}.` : "Nobody has ordered it yet.",
+		estados: {
+			pagado: "paid",
+			preparando: "preparing",
+			"en reparto": "out for delivery",
+			entregado: "delivered"
+		}
+	}
+}, k = (e) => O[String(e || "es").slice(0, 2).toLowerCase()] || O.en, A = (e, t) => {
+	let n = Date.parse(String(e || "").slice(0, 10) + "T12:00:00Z");
+	if (Number.isNaN(n)) return String(e || "—");
+	try {
+		return new Date(n).toLocaleDateString(t || "es", {
+			day: "numeric",
+			month: "short",
+			year: "numeric"
+		});
+	} catch {
+		return String(e);
+	}
+}, j = (e, t) => t == null ? [] : e.filter((e) => e.userId === t).sort((e, t) => String(t.creadoEn || t.fecha).localeCompare(String(e.creadoEn || e.fecha)) || String(t.id).localeCompare(String(e.id))), M = (e, t) => {
+	let n = j(e, t);
+	return {
+		usuarioId: t ?? null,
+		totalPedidos: n.length,
+		ultimoPedidoId: n[0]?.id ?? null,
+		momento: (/* @__PURE__ */ new Date()).toISOString()
+	};
+}, N = class extends HTMLElement {
 	static get observedAttributes() {
 		return ["modo", "pedido-id"];
 	}
 	constructor() {
 		super(), this.attachShadow({ mode: "open" }), this._usuarioId = null, this._onPedido = (e) => this._recibirPedido(e.detail), this._onSesion = (e) => this._recibirSesion(e.detail), this._campana = null, this._onCampana = (e) => this._recibirCampana(e.detail), this._onMoneda = (e) => {
-			this._monedaCatalogo = a(e.detail?.moneda), this.render();
-		}, this._monedaCatalogo = null, this._cartelOculto = !1, this._abiertos = /* @__PURE__ */ new Set(), this._q = "", this._estado = "todos", this._camp = "todas", this._cache = null;
+			this._monedaCatalogo = c(e.detail?.moneda), this.render();
+		}, this._monedaCatalogo = null, this._cartelOculto = !1, this._abiertos = /* @__PURE__ */ new Set(), this._q = "", this._estado = "todos", this._camp = "todas", this._cache = null, this._rseq = 0, this._prefs = {
+			idioma: "es",
+			densidad: "comoda"
+		}, this._carrito = null, this._seleccion = null, this._checkout = null, this._onCarrito = (e) => this._recibirCarrito(e.detail), this._onPreferencias = (e) => this._recibirPreferencias(e.detail), this._onSeleccion = (e) => this._recibirSeleccion(e.detail), this._onCheckout = (e) => this._recibirCheckout(e.detail), this._canal = null;
 	}
 	connectedCallback() {
 		window.ucjcCampus?.version !== "1" && console.warn("[datos] sin campus: se usan los valores de reserva");
 		let e = (e, t) => window.ucjcCampus?.version === "1" ? window.ucjcCampus.escuchar(e, t) : (window.addEventListener(e, t), () => window.removeEventListener(e, t));
 		this._bajas = [
-			e("ucjc:compra:pedido-confirmado@1", this._onPedido),
-			e("ucjc:identidad:sesion-cambiada@1", this._onSesion),
-			e("ucjc:descubrimiento:campana-cambiada@1", this._onCampana),
-			e("ucjc:compra:pedido-confirmado@2", this._onPedido),
-			e("ucjc:descubrimiento:moneda-cambiada@1", this._onMoneda)
-		], this._iniciar();
+			e(D.pedido1, this._onPedido),
+			e(D.sesion, this._onSesion),
+			e(D.campana, this._onCampana),
+			e(D.pedido2, this._onPedido),
+			e(D.moneda, this._onMoneda),
+			e(D.carrito, this._onCarrito),
+			e(D.preferencias, this._onPreferencias),
+			e(D.seleccion, this._onSeleccion),
+			e(D.checkout, this._onCheckout)
+		], [
+			"ucjc-compra",
+			"ucjc-identidad",
+			"ucjc-descubrimiento"
+		].forEach((e) => {
+			customElements.get(e) || customElements.whenDefined(e).then(() => setTimeout(() => this.isConnected && this._anunciarLista(), 0));
+		}), typeof BroadcastChannel < "u" && (this._canal = new BroadcastChannel("ucjc-datos-alt2"), this._canal.onmessage = () => this.render());
+		try {
+			let e = JSON.parse(sessionStorage.getItem("ucjc-datos-sesion") || "null");
+			e?.id && (this._usuarioId = e.id);
+		} catch {}
+		this._iniciar();
 	}
 	disconnectedCallback() {
-		(this._bajas || []).forEach((e) => e()), this._bajas = [];
+		(this._bajas || []).forEach((e) => e()), this._bajas = [], this._canal?.close(), this._canal = null;
+	}
+	get _t() {
+		return k(this._prefs.idioma);
+	}
+	_emitir(e, t) {
+		window.ucjcCampus?.version === "1" ? window.ucjcCampus.emitir(e, t) : window.dispatchEvent(new CustomEvent(e, { detail: t }));
+	}
+	async _anunciarLista() {
+		let e = this._usuarioId, t = M(e == null ? [] : await a.todos("pedidos"), e);
+		return this._ultimaLista = t, this._emitir(D.lista, t), t;
+	}
+	_recibirCarrito(e = {}) {
+		let t = Number(e.totalLineas) || 0;
+		this._carrito = t > 0 ? {
+			totalLineas: t,
+			lineas: Array.isArray(e.lineas) ? e.lineas : []
+		} : null, t || (this._checkout = null), this.render();
+	}
+	_recibirPreferencias(e = {}) {
+		let t = String(e.idioma || "es").slice(0, 8), n = e.densidad === "compacta" ? "compacta" : "comoda";
+		this._prefs = {
+			idioma: t,
+			densidad: n
+		}, l = t, this.setAttribute("lang", t), this.toggleAttribute("data-compacta", n === "compacta"), this.render();
+	}
+	_recibirSeleccion(e = {}) {
+		this._seleccion = e.productoId ? {
+			productoId: String(e.productoId),
+			nombre: String(e.nombre ?? e.productoId),
+			precio: e.precio
+		} : null, this.render();
+	}
+	_recibirCheckout(e = {}) {
+		let t = Number(e.totalLineas) || 0;
+		this._checkout = t > 0 ? {
+			totalLineas: t,
+			totalImporte: Number(e.totalImporte) || 0,
+			moneda: c(e.moneda)
+		} : null, this.render();
+	}
+	_avisar() {
+		try {
+			this._canal?.postMessage("cambio");
+		} catch {}
 	}
 	_recibirCampana(e = {}) {
 		this._campana = e.activa && e.etiqueta ? {
@@ -399,54 +696,71 @@ var h = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, g = (e, t, n) =
 		this.isConnected && this.render();
 	}
 	async _iniciar() {
-		await r(), await n.guardar("sesiones", {
+		await r(o), await r(() => a.guardar("sesiones", {
 			inicio: (/* @__PURE__ */ new Date()).toISOString(),
 			modo: this.getAttribute("modo") || "admin"
-		}), this.render();
+		})), this._avisar(), await this.render(), await this._anunciarLista();
 	}
-	async _recibirPedido(e = {}) {
-		if (!e.pedidoId) return;
-		let t = Array.isArray(e.lineas) ? e.lineas : [], r = t[0] ? t[0].nombre + (t.length > 1 ? ` y ${t.length - 1} más` : "") : "—", i = (e.creadoEn || (/* @__PURE__ */ new Date()).toISOString()).slice(0, 10), o = (await n.todos("pedidos")).find((t) => t.id === e.pedidoId), s = typeof e.campaña == "string" && e.campaña ? {
-			codigo: e.campaña,
-			etiqueta: (l[Object.keys(l).find((t) => e.campaña.startsWith(t))] || { etiqueta: e.campaña }).etiqueta
-		} : null;
-		await n.guardarPedido({
-			estado: "pagado",
-			...o,
-			fecha: i,
-			campana: s || o?.campana || this._campana || u(i),
-			id: e.pedidoId,
-			total: e.total ?? o?.total ?? 0,
-			moneda: e.moneda ? a(e.moneda) : o?.moneda || "EUR",
-			userId: e.usuarioId ?? o?.userId ?? this._usuarioId ?? null,
-			prenda: r,
-			lineas: t.length ? t : o?.lineas || []
-		}), this.render();
+	_recibirPedido(e = {}) {
+		return e.pedidoId ? r(async () => {
+			let t = Array.isArray(e.lineas) ? e.lineas : [], n = t[0] ? t[0].nombre + (t.length > 1 ? ` y ${t.length - 1} más` : "") : "—", r = e.creadoEn || (/* @__PURE__ */ new Date()).toISOString(), i = r.slice(0, 10), o = (await a.todos("pedidos")).find((t) => t.id === e.pedidoId), s = typeof e.campaña == "string" && e.campaña ? {
+				codigo: e.campaña,
+				etiqueta: (p[Object.keys(p).find((t) => e.campaña.startsWith(t))] || { etiqueta: e.campaña }).etiqueta
+			} : null;
+			await a.guardarPedido({
+				estado: "pagado",
+				...o,
+				fecha: o?.fecha || i,
+				creadoEn: o?.creadoEn || r,
+				campana: s || o?.campana || this._campana || m(i),
+				id: e.pedidoId,
+				total: e.total ?? o?.total ?? 0,
+				moneda: e.moneda ? c(e.moneda) : o?.moneda || "EUR",
+				userId: e.usuarioId ?? o?.userId ?? this._usuarioId ?? null,
+				prenda: n,
+				lineas: t.length ? t : o?.lineas || []
+			});
+		}).then(async () => {
+			this._checkout = null, this._avisar(), await this.render(), await this._anunciarLista();
+		}) : Promise.resolve();
 	}
 	async _recibirSesion(e = {}) {
-		e.autenticado ? (this._usuarioId = e.usuario?.id ?? null, e.usuario?.id && await n.guardar("usuarios", {
-			id: e.usuario.id,
-			nombre: e.usuario.nombre || e.usuario.id,
-			email: e.usuario.email || "",
-			rol: "cliente"
-		}), this.render()) : (this._usuarioId = null, this.render());
+		if (e.autenticado) {
+			this._usuarioId = e.usuario?.id ?? null;
+			try {
+				sessionStorage.setItem("ucjc-datos-sesion", JSON.stringify({ id: this._usuarioId }));
+			} catch {}
+			e.usuario?.id && (await r(() => a.guardar("usuarios", {
+				id: e.usuario.id,
+				nombre: e.usuario.nombre || e.usuario.id,
+				email: e.usuario.email || "",
+				rol: "cliente"
+			})), this._avisar()), await this.render(), await this._anunciarLista();
+		} else {
+			this._usuarioId = null, this._abiertos.clear(), this._q = "", this._checkout = null;
+			try {
+				sessionStorage.removeItem("ucjc-datos-sesion");
+			} catch {}
+			await this.render(), await this._anunciarLista();
+		}
 	}
 	async render() {
-		let e = this.getAttribute("modo") || "admin", [t, r, i, a] = await Promise.all([
-			n.todos("pedidos"),
-			n.todos("usuarios"),
-			n.todos("roles"),
-			n.todos("sesiones")
+		let e = this.getAttribute("modo") || "admin", t = ++this._rseq, [n, r, i, o] = await Promise.all([
+			a.todos("pedidos"),
+			a.todos("usuarios"),
+			a.todos("roles"),
+			a.todos("sesiones")
 		]);
-		t.sort((e, t) => String(t.fecha).localeCompare(String(e.fecha))), this._cache = {
-			pedidos: t,
+		if (t !== this._rseq || !this.isConnected) return;
+		n.sort((e, t) => String(t.creadoEn || t.fecha).localeCompare(String(e.creadoEn || e.fecha)) || String(t.id).localeCompare(String(e.id))), this._cache = {
+			pedidos: n,
 			usuarios: r,
 			roles: i,
-			sesiones: a,
+			sesiones: o,
 			modo: e
 		};
-		let o = e === "admin" ? this._vistaAdmin() : this._vistaPedido(), s = this.shadowRoot.activeElement?.matches?.("[data-buscar]");
-		if (this.shadowRoot.innerHTML = `<style>${y}</style><div class="wrap">${o}</div>`, this._enlazar(), this._pintarResultados(), s) {
+		let s = e === "admin" ? this._vistaAdmin() : this._vistaPedido(), c = this.shadowRoot.activeElement?.matches?.("[data-buscar]");
+		if (this.shadowRoot.innerHTML = `<style>${C}</style><div class="wrap">${s}</div>`, this._enlazar(), this._pintarResultados(), c) {
 			let e = this.shadowRoot.querySelector("[data-buscar]");
 			e.focus(), e.setSelectionRange(e.value.length, e.value.length);
 		}
@@ -475,21 +789,23 @@ var h = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, g = (e, t, n) =
 		});
 	}
 	filtrarPedidos(e, t) {
-		let n = x(this._q).trim(), r = (e) => t.find((t) => t.id === e)?.nombre ?? "";
+		let n = T(this._q).trim(), r = (e) => t.find((t) => t.id === e)?.nombre ?? "", i = this._t;
 		return e.filter((e) => {
-			if (this._estado !== "todos" && x(e.estado) !== x(this._estado)) return !1;
-			let t = d(e), i = Object.keys(l).find((e) => String(t.codigo || "").startsWith(e)) || "normal";
-			if (this._camp !== "todas" && i !== this._camp) return !1;
+			if (this._estado !== "todos" && T(e.estado) !== T(this._estado)) return !1;
+			let t = h(e), a = Object.keys(p).find((e) => String(t.codigo || "").startsWith(e)) || "normal";
+			if (this._camp !== "todas" && a !== this._camp) return !1;
 			if (!n) return !0;
-			let o = x([
+			let o = T([
 				e.id,
 				e.prenda,
 				r(e.userId),
 				e.userId,
 				e.estado,
+				i.estados[T(e.estado)] || "",
 				t.etiqueta,
-				a(e.moneda),
+				c(e.moneda),
 				e.fecha,
+				A(e.fecha, this._prefs.idioma),
 				e.total,
 				...(e.lineas || []).map((e) => e.nombre)
 			].join(" "));
@@ -497,45 +813,48 @@ var h = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, g = (e, t, n) =
 		});
 	}
 	_resaltar(e) {
-		let t = p(e), n = this._q.trim();
+		let t = _(e), n = this._q.trim();
 		if (!n) return t;
 		let r = t;
 		return n.split(/\s+/).filter(Boolean).forEach((e) => {
-			let t = RegExp(`(${e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "ig");
+			let t = RegExp(`(${_(e).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "ig");
 			r = r.replace(t, "<mark>$1</mark>");
 		}), r;
 	}
 	_pintarResultados() {
 		if (!this._cache) return;
-		let { pedidos: e, usuarios: t, modo: n } = this._cache, r = this.shadowRoot, i = n === "admin" ? e : this._pedidosPropios(), a = this.filtrarPedidos(i, t), o = r.querySelector("[data-filas]");
-		o && (o.innerHTML = n === "admin" ? this._filasPedidos(a, t) : this._filasPropias(a));
-		let s = r.querySelector("[data-cuenta]");
-		s && (s.textContent = this._q || this._estado !== "todos" || this._camp !== "todas" ? `${a.length} de ${i.length} pedidos` : `${i.length} pedidos`);
-		let c = r.querySelector("[data-limpiar]");
-		c && (c.hidden = !this._q);
-		let l = r.querySelector("[data-usuarios]");
-		if (l) {
-			let e = x(this._q).trim();
-			l.innerHTML = t.filter((t) => !e || e.split(/\s+/).every((e) => x(`${t.id} ${t.nombre} ${t.rol}`).includes(e))).map((e) => `<tr><td class="id">${this._resaltar(e.id)}</td><td>${this._resaltar(e.nombre)}</td><td>${p(b(e.email))}</td><td><span class="rol">${this._resaltar(e.rol)}</span></td></tr>`).join("") || "<tr><td colspan=\"4\" class=\"vacio\">Ningún usuario coincide.</td></tr>";
+		let { pedidos: e, usuarios: t, modo: n } = this._cache, r = this.shadowRoot, i = this._t, a = n === "admin" ? e : this._pedidosPropios(), o = this.filtrarPedidos(a, t), s = r.querySelector("[data-filas]");
+		s && (s.innerHTML = n === "admin" ? this._filasPedidos(o, t) : this._filasPropias(o));
+		let c = r.querySelector("[data-cuenta]");
+		c && (c.textContent = this._q || this._estado !== "todos" || this._camp !== "todas" ? i.nDeM(o.length, a.length) : i.nPedidos(a.length));
+		let l = r.querySelector("[data-limpiar]");
+		l && (l.hidden = !this._q);
+		let u = r.querySelector("[data-usuarios]");
+		if (u) {
+			let e = T(this._q).trim();
+			u.innerHTML = t.filter((t) => !e || e.split(/\s+/).every((e) => T(`${t.id} ${t.nombre} ${t.rol}`).includes(e))).map((e) => `<tr><td class="id">${this._resaltar(e.id)}</td><td>${this._resaltar(e.nombre)}</td><td>${_(w(e.email))}</td><td><span class="rol">${this._resaltar(e.rol)}</span></td></tr>`).join("") || `<tr><td colspan="4" class="vacio">${_(i.ningunUsuario)}</td></tr>`;
 		}
 	}
 	_buscador(e) {
-		let t = Object.entries(l).map(([e, t]) => `<option value="${e}" ${this._camp === e ? "selected" : ""}>${p(t.etiqueta)}</option>`).join("");
+		let t = this._t, n = Object.entries(p).map(([e, t]) => `<option value="${e}" ${this._camp === e ? "selected" : ""}>${_(t.etiqueta)}</option>`).join("");
 		return `
       <div class="buscador" role="search">
         <label class="caja-busqueda">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input type="search" data-buscar placeholder="${e}" aria-label="Buscar pedidos" value="${p(this._q)}">
+          <input type="search" data-buscar placeholder="${_(e)}" aria-label="${_(t.buscarAria)}" value="${_(this._q)}">
         </label>
-        <div class="filtros" role="group" aria-label="Estado">
-          ${["todos", ...S].map((e) => `<button type="button" class="filtro" data-estado="${e}" aria-pressed="${this._estado === e}">${e === "todos" ? "Todos" : e[0].toUpperCase() + e.slice(1)}</button>`).join("")}
+        <div class="filtros" role="group" aria-label="${_(t.estado)}">
+          ${["todos", ...E].map((e) => {
+			let n = e === "todos" ? t.todos : t.estados[e];
+			return `<button type="button" class="filtro" data-estado="${e}" aria-pressed="${this._estado === e}">${_(n[0].toUpperCase() + n.slice(1))}</button>`;
+		}).join("")}
         </div>
-        <select data-campana aria-label="Campaña"><option value="todas">Todas las campañas</option>${t}</select>
+        <select data-campana aria-label="${_(t.campana)}"><option value="todas">${_(t.todasCampanas)}</option>${n}</select>
       </div>`;
 	}
 	async _accion(e) {
 		if (e === "demo") {
-			let e = (await n.todos("pedidos")).length + 123;
+			let e = (await a.todos("pedidos")).length + 123;
 			await this._recibirPedido({
 				pedidoId: `PED-${e}`,
 				usuarioId: this._usuarioId || "u-demo",
@@ -548,15 +867,15 @@ var h = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, g = (e, t, n) =
 					cantidad: 1
 				}]
 			});
-		} else if (e === "reset") {
+		} else e === "reset" ? (await r(async () => {
 			for (let e of [
 				"pedidos",
 				"usuarios",
 				"roles",
 				"sesiones"
-			]) await n.borrarTodo(e);
-			await r(), this.render();
-		}
+			]) await a.borrarTodo(e);
+			await o();
+		}), this._avisar(), await this.render(), await this._anunciarLista()) : e === "actualizar" && (await this.render(), await this._anunciarLista());
 	}
 	_badge(e) {
 		let t = String(e).toLowerCase().replace(/\s+/g, "-");
@@ -565,132 +884,151 @@ var h = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, g = (e, t, n) =
 			"preparando",
 			"en-reparto",
 			"entregado"
-		].includes(t) ? `e-${t}` : "e-otro"}">${this._resaltar(e)}</span>`;
+		].includes(t) ? `e-${t}` : "e-otro"}">${this._resaltar(this._t.estados[T(e)] || e)}</span>`;
 	}
 	_chipCampana(e) {
-		let t = d(e);
-		return `<span class="campana ${f(t)}">${this._resaltar(t.etiqueta)}</span>`;
+		let t = h(e);
+		return `<span class="campana ${g(t)}">${this._resaltar(t.etiqueta)}</span>`;
+	}
+	_fecha(e) {
+		return this._resaltar(A(e.fecha, this._prefs.idioma));
 	}
 	_avisoCampana() {
-		return this._monedaCatalogo ? `<div class="camp-activa">Catálogo en <span class="moneda">${p(this._monedaCatalogo)}</span></div>` : "";
+		return this._monedaCatalogo ? `<div class="camp-activa">${_(this._t.catalogoEn)} <span class="moneda">${_(this._monedaCatalogo)}</span></div>` : "";
 	}
 	_cartel() {
-		return !this._campana || this._cartelOculto ? "" : `<div class="cartel" role="status">
-      <div><p class="cartel-eti">Campaña activa</p><p class="cartel-tit">${p(this._campana.etiqueta)}</p>
-      <p class="cartel-sub">Los pedidos que lleguen ahora se guardan con esta campaña.</p></div>
-      <button type="button" class="sec claro" data-ocultar-cartel>Ocultar cartel</button></div>`;
+		if (!this._campana || this._cartelOculto) return "";
+		let e = this._t;
+		return `<div class="cartel" role="status">
+      <div><p class="cartel-eti">${_(e.campanaActiva)}</p><p class="cartel-tit">${_(this._campana.etiqueta)}</p>
+      <p class="cartel-sub">${_(e.campanaSub)}</p></div>
+      <button type="button" class="sec claro" data-ocultar-cartel>${_(e.ocultar)}</button></div>`;
+	}
+	_avisos() {
+		let e = this._t, t = [];
+		if (this._checkout ? t.push(`<div class="aviso a-curso" role="status" data-aviso="checkout"><span class="punto" aria-hidden="true"></span><div><b>${_(e.enCurso)}</b><small>${_(e.enCursoSub(this._checkout.totalLineas, u(this._checkout.totalImporte, this._checkout.moneda)))}</small></div></div>`) : this._carrito && t.push(`<div class="aviso a-carrito" role="status" data-aviso="carrito"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.7a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg><div><b>${_(e.carrito(this._carrito.totalLineas))}</b><small>${_(e.carritoSub)}</small></div></div>`), this._seleccion && this._cache) {
+			let { pedidos: n } = this._cache, r = (e) => (e.lineas || []).some((e) => String(e.productoId) === this._seleccion.productoId), i;
+			if (this._usuarioId) {
+				let t = j(n, this._usuarioId).filter(r).map((e) => e.id);
+				i = t.length ? e.yaPedido(t.slice(0, 3).join(", ")) : e.noPedido;
+			} else i = e.enTienda(n.filter(r).length);
+			t.push(`<div class="aviso a-sel" role="status" data-aviso="seleccion"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><div><b>${_(e.mirando(this._seleccion.nombre))}</b><small>${_(i)}</small></div></div>`);
+		}
+		return t.length ? `<div class="avisos">${t.join("")}</div>` : "";
 	}
 	_filasPedidos(e, t) {
-		if (!e.length) return `<tr><td colspan="9" class="vacio">${this._q ? `Ningún pedido coincide con «${p(this._q)}».` : "Sin pedidos todavía."}</td></tr>`;
-		let n = (e) => t.find((t) => t.id === e)?.nombre ?? "—";
+		let n = this._t;
+		if (!e.length) return `<tr><td colspan="9" class="vacio">${_(this._q ? n.ningunoCon(this._q) : n.sinPedidos)}</td></tr>`;
+		let r = (e) => t.find((t) => t.id === e)?.nombre ?? "—";
 		return e.map((e) => `
       <tr class="${this._abiertos.has(e.id) ? "abierta" : ""}">
-        <td class="id"><button type="button" class="abrir" data-abrir="${p(e.id)}" aria-expanded="${this._abiertos.has(e.id)}" aria-label="Ver productos de ${p(e.id)}">›</button>${this._resaltar(e.id)}</td>
+        <td class="id"><button type="button" class="abrir" data-abrir="${_(e.id)}" aria-expanded="${this._abiertos.has(e.id)}" aria-label="${_(n.verProductos(e.id))}">›</button>${this._resaltar(e.id)}</td>
         <td class="largo">${this._resaltar(e.prenda)}</td>
         <td>${this._badge(e.estado)}</td>
-        <td>${this._resaltar(n(e.userId))}</td>
-        <td>${this._resaltar(e.fecha)}</td>
+        <td>${this._resaltar(r(e.userId))}</td>
+        <td>${this._fecha(e)}</td>
         <td>${this._chipCampana(e)}</td>
-        <td class="num">${e.descuentoEmpleado ? p(e.descuentoEmpleado) + " %" : "—"}</td>
-        <td><span class="moneda">${this._resaltar(a(e.moneda))}</span></td>
-        <td class="num total">${o(e.total, e.moneda)}</td>
+        <td class="num">${e.descuentoEmpleado ? _(e.descuentoEmpleado) + " %" : "—"}</td>
+        <td><span class="moneda">${this._resaltar(c(e.moneda))}</span></td>
+        <td class="num total">${u(e.total, e.moneda)}</td>
       </tr>${this._filaDetalle(e, 9)}`).join("");
 	}
 	_filaDetalle(e, t) {
 		if (!this._abiertos.has(e.id)) return "";
-		let n = e.lineas || [];
-		return `<tr class="detalle"><td colspan="${t}">${n.length ? `<table class="lineas"><thead><tr><th>Producto</th><th class="num">Cantidad</th><th class="num">Precio</th><th class="num">Subtotal</th></tr></thead><tbody>${n.map((t) => `<tr><td>${this._resaltar(t.nombre)}</td><td class="num">${p(t.cantidad)}</td><td class="num">${o(t.precio, e.moneda)}</td><td class="num">${o((t.precio || 0) * (t.cantidad || 0), e.moneda)}</td></tr>`).join("")}</tbody></table>` : "<p class=\"vacio\">Sin detalle de productos.</p>"}</td></tr>`;
+		let n = this._t, r = e.lineas || [];
+		return `<tr class="detalle"><td colspan="${t}">${r.length ? `<table class="lineas"><thead><tr><th>${_(n.producto)}</th><th class="num">${_(n.cantidad)}</th><th class="num">${_(n.precio)}</th><th class="num">${_(n.subtotal)}</th></tr></thead><tbody>${r.map((t) => `<tr><td>${this._resaltar(t.nombre)}</td><td class="num">${_(t.cantidad)}</td><td class="num">${u(t.precio, e.moneda)}</td><td class="num">${u((t.precio || 0) * (t.cantidad || 0), e.moneda)}</td></tr>`).join("")}</tbody></table>` : `<p class="vacio">${_(n.sinDetalle)}</p>`}</td></tr>`;
 	}
 	_pedidosPropios() {
 		let { pedidos: e } = this._cache, t = this.getAttribute("pedido-id");
-		return t ? e.filter((e) => e.id === `PED-${t}` || e.id === `#${t}` || e.id === t) : this._usuarioId ? e.filter((e) => e.userId === this._usuarioId) : [];
+		return t ? e.filter((e) => e.id === `PED-${t}` || e.id === `#${t}` || e.id === t) : j(e, this._usuarioId);
 	}
 	_filasPropias(e) {
-		return e.length ? e.map((e) => `<tr class="${this._abiertos.has(e.id) ? "abierta" : ""}"><td class="id"><button type="button" class="abrir" data-abrir="${p(e.id)}" aria-expanded="${this._abiertos.has(e.id)}" aria-label="Ver productos de ${p(e.id)}">›</button>${this._resaltar(e.id)}</td><td class="largo">${this._resaltar(e.prenda)}</td><td>${this._badge(e.estado)}</td><td>${this._resaltar(e.fecha)}</td><td>${this._chipCampana(e)}</td><td><span class="moneda">${this._resaltar(a(e.moneda))}</span></td><td class="num total">${o(e.total, e.moneda)}</td></tr>${this._filaDetalle(e, 7)}`).join("") : `<tr><td colspan="7" class="vacio">${this._usuarioId ? this._q ? "Ningún pedido coincide." : "Aún no tienes pedidos." : "Inicia sesión para ver tus pedidos."}</td></tr>`;
+		let t = this._t;
+		return e.length ? e.map((e) => `<tr class="${this._abiertos.has(e.id) ? "abierta" : ""}"><td class="id"><button type="button" class="abrir" data-abrir="${_(e.id)}" aria-expanded="${this._abiertos.has(e.id)}" aria-label="${_(t.verProductos(e.id))}">›</button>${this._resaltar(e.id)}</td><td class="largo">${this._resaltar(e.prenda)}</td><td>${this._badge(e.estado)}</td><td>${this._fecha(e)}</td><td>${this._chipCampana(e)}</td><td><span class="moneda">${this._resaltar(c(e.moneda))}</span></td><td class="num total">${u(e.total, e.moneda)}</td></tr>${this._filaDetalle(e, 7)}`).join("") : `<tr><td colspan="7" class="vacio">${_(this._usuarioId ? this._q ? t.ninguno : t.aunNo : t.sinSesion)}</td></tr>`;
 	}
 	_vistaPedido() {
+		let e = this._t, t = this._usuarioId ? e.pedidosDe(this._usuarioId) : e.sinSesion;
 		return `
-      <header><div><p class="eyebrow">Datos B</p><h2>Mis pedidos</h2><div class="sub">${p(this._usuarioId ? `Pedidos de ${this._usuarioId}` : "Sin sesión: inicia sesión para ver tus pedidos")}</div>${this._avisoCampana()}</div><span class="badge">DATOS B</span></header>
+      <header><div><p class="eyebrow">Datos B</p><h2>${_(e.misPedidos)}</h2><div class="sub">${_(t)}</div>${this._avisoCampana()}</div><span class="badge">DATOS B</span></header>
       ${this._cartel()}
-      ${this._buscador("Busca por pedido, producto, estado, campaña…")}
-      <div class="card"><div class="card-cab"><h3>Tus pedidos</h3><span class="cuenta" data-cuenta></span></div>
+      ${this._avisos()}
+      ${this._buscador(e.buscarMios)}
+      <div class="card"><div class="card-cab"><h3>${_(e.tusPedidos)}</h3><span class="cuenta" data-cuenta></span><button type="button" class="sec mini" data-accion="actualizar">${_(e.actualizar)}</button></div>
         <div class="tabla"><table>
-          <thead><tr><th>ID</th><th>Prenda</th><th>Estado</th><th>Fecha</th><th>Campaña</th><th>Moneda</th><th class="num">Total</th></tr></thead>
+          <thead><tr><th>${_(e.id)}</th><th>${_(e.prenda)}</th><th>${_(e.estado)}</th><th>${_(e.fecha)}</th><th>${_(e.campana)}</th><th>${_(e.moneda)}</th><th class="num">${_(e.total)}</th></tr></thead>
           <tbody data-filas></tbody>
         </table></div></div>`;
 	}
 	_reparto(e) {
 		let t = {};
 		e.forEach((e) => {
-			let n = Object.keys(l).find((t) => String(d(e).codigo || "").startsWith(t)) || "normal";
+			let n = Object.keys(p).find((t) => String(h(e).codigo || "").startsWith(t)) || "normal";
 			(t[n] ||= {
 				tipo: n,
 				total: 0
 			}).total++;
 		});
 		let n = Math.max(1, ...Object.values(t).map((e) => e.total));
-		return Object.values(t).sort((e, t) => t.total - e.total).map(({ tipo: e, total: t }) => `<div class="barra"><span class="campana ${l[e].clase}">${p(l[e].etiqueta)}</span><i><em style="width:${t / n * 100}%"></em></i><b>${t}</b></div>`).join("") || "<p class=\"vacio\">Sin pedidos.</p>";
+		return Object.values(t).sort((e, t) => t.total - e.total).map(({ tipo: e, total: t }) => `<div class="barra"><span class="campana ${p[e].clase}">${_(p[e].etiqueta)}</span><i><em style="width:${t / n * 100}%"></em></i><b>${t}</b></div>`).join("") || `<p class="vacio">${_(this._t.sinPedidos)}</p>`;
 	}
 	_misPedidosResumen(e, t) {
-		if (!this._usuarioId) return "";
-		let n = e.filter((e) => e.userId === this._usuarioId);
-		return `<div class="card mios"><div class="card-cab"><h3>Mis pedidos · ${p(t.find((e) => e.id === this._usuarioId)?.nombre || this._usuarioId)}</h3><span class="cuenta">${n.length} pedido${n.length === 1 ? "" : "s"}</span></div>
-      ${n.length ? `<div class="mios-lista">${n.slice(0, 4).map((e) => `<div class="mio"><b>${p(e.id)}</b><span>${p(e.prenda)}</span>${this._badge(e.estado)}<strong>${o(e.total, e.moneda)}</strong></div>`).join("")}</div>` : "<p class=\"vacio\">Aún no hay pedidos confirmados para este usuario.</p>"}
-    </div>`;
+		let n = this._t, r = j(e, this._usuarioId), i = this._usuarioId ? t.find((e) => e.id === this._usuarioId)?.nombre || this._usuarioId : "", a = this._usuarioId ? r.length ? `<div class="mios-lista">${r.slice(0, 4).map((e) => `<div class="mio" data-mio="${_(e.id)}"><b>${_(e.id)}</b><span>${_(e.prenda)}</span>${this._badge(e.estado)}<strong>${u(e.total, e.moneda)}</strong><small>${_(A(e.fecha, this._prefs.idioma))}</small></div>`).join("")}</div>` : `<p class="vacio">${_(n.aunNo)}</p>` : `<p class="vacio" data-mis-vacio>${_(n.sinSesion)}</p>`;
+		return `<div class="card mios" data-mis-pedidos><div class="card-cab"><h3>${_(n.misPedidos)}${i ? ` · ${_(i)}` : ""}</h3><span class="cuenta">${_(n.nPedidos(r.length))}</span><button type="button" class="sec mini" data-accion="actualizar">${_(n.actualizar)}</button></div>${a}</div>`;
 	}
 	_vistaAdmin() {
-		let { pedidos: e, usuarios: t, roles: n, sesiones: r } = this._cache, i = s(e), a = e.filter((e) => !String(d(e).codigo || "").startsWith("normal")).length, o = e.filter((e) => x(e.estado) === "entregado").length;
+		let e = this._t, { pedidos: t, usuarios: n, roles: r, sesiones: i } = this._cache, a = d(t), o = t.filter((e) => !String(h(e).codigo || "").startsWith("normal")).length, s = t.filter((e) => T(e.estado) === "entregado").length;
 		return `
       <header>
-        <div><p class="eyebrow">Datos B · IndexedDB</p><h2>Panel de datos</h2><div class="sub">Pedidos, campañas, usuarios y sesiones de la tienda</div>${this._avisoCampana()}</div>
+        <div><p class="eyebrow">Datos B · IndexedDB</p><h2>${_(e.panel)}</h2><div class="sub">${_(e.panelSub)}</div>${this._avisoCampana()}</div>
         <span class="badge">DATOS B</span>
       </header>
       ${this._cartel()}
-      ${this._misPedidosResumen(e, t)}
+      ${this._avisos()}
+      ${this._misPedidosResumen(t, n)}
       <section class="kpis">
-        <div class="kpi"><span>Pedidos</span><b>${e.length}</b><small>${o} entregados</small></div>
-        <div class="kpi"><span>Ingresos</span><b class="multi">${i}</b></div>
-        <div class="kpi"><span>En campaña</span><b>${a}</b><small>${e.length ? Math.round(a / e.length * 100) : 0} % del total</small></div>
-        <div class="kpi"><span>Usuarios</span><b>${t.length}</b><small>${r.length} sesiones</small></div>
+        <div class="kpi"><span>${_(e.pedidos)}</span><b>${t.length}</b><small>${_(e.entregados(s))}</small></div>
+        <div class="kpi"><span>${_(e.ingresos)}</span><b class="multi">${a}</b></div>
+        <div class="kpi"><span>${_(e.enCampana)}</span><b>${o}</b><small>${_(e.delTotal(t.length ? Math.round(o / t.length * 100) : 0))}</small></div>
+        <div class="kpi"><span>${_(e.usuarios)}</span><b>${n.length}</b><small>${_(e.nSesiones(i.length))}</small></div>
       </section>
-      ${this._buscador("Busca pedido, prenda, cliente, estado, campaña, moneda…")}
+      ${this._buscador(e.buscarAdmin)}
       <div class="card">
-        <div class="card-cab"><h3>Pedidos</h3><span class="cuenta" data-cuenta></span></div>
+        <div class="card-cab"><h3>${_(e.pedidos)}</h3><span class="cuenta" data-cuenta></span></div>
         <div class="tabla"><table>
-          <thead><tr><th>ID</th><th>Prenda</th><th>Estado</th><th>Cliente</th><th>Fecha</th><th>Campaña</th><th class="num">Desc. empleado</th><th>Moneda</th><th class="num">Total</th></tr></thead>
+          <thead><tr><th>${_(e.id)}</th><th>${_(e.prenda)}</th><th>${_(e.estado)}</th><th>${_(e.cliente)}</th><th>${_(e.fecha)}</th><th>${_(e.campana)}</th><th class="num">${_(e.desc)}</th><th>${_(e.moneda)}</th><th class="num">${_(e.total)}</th></tr></thead>
           <tbody data-filas></tbody>
         </table></div>
       </div>
       <div class="grid2">
-        <div class="card"><div class="card-cab"><h3>Pedidos por campaña</h3></div><div class="barras">${this._reparto(e)}</div></div>
+        <div class="card"><div class="card-cab"><h3>${_(e.porCampana)}</h3></div><div class="barras">${this._reparto(t)}</div></div>
         <div class="card">
-          <div class="card-cab"><h3>Clientes</h3><span class="cuenta">recibidos de Identidad</span></div>
-          <div class="tabla"><table><thead><tr><th>ID</th><th>Nombre</th><th>Correo</th><th>Rol</th></tr></thead>
+          <div class="card-cab"><h3>${_(e.clientes)}</h3><span class="cuenta">${_(e.deIdentidad)}</span></div>
+          <div class="tabla"><table><thead><tr><th>${_(e.id)}</th><th>${_(e.nombre)}</th><th>${_(e.correo)}</th><th>${_(e.rol)}</th></tr></thead>
           <tbody data-usuarios></tbody></table></div>
-          <p class="nota">Los correos se muestran ocultos en el panel.</p>
+          <p class="nota">${_(e.correosOcultos)}</p>
         </div>
       </div>
       <div class="grid2">
         <div class="card">
-          <div class="card-cab"><h3>Roles y permisos</h3></div>
-          <div class="tabla"><table><thead><tr><th>Rol</th><th>Permisos</th></tr></thead>
-          <tbody>${n.map((e) => `<tr><td><span class="rol">${p(e.nombre)}</span></td><td class="largo">${p((e.permisos || []).join(", "))}</td></tr>`).join("") || "<tr><td colspan=\"2\" class=\"vacio\">Sin roles.</td></tr>"}</tbody></table></div>
+          <div class="card-cab"><h3>${_(e.roles)}</h3></div>
+          <div class="tabla"><table><thead><tr><th>${_(e.rol)}</th><th>${_(e.permisos)}</th></tr></thead>
+          <tbody>${r.map((e) => `<tr><td><span class="rol">${_(e.nombre)}</span></td><td class="largo">${_((e.permisos || []).join(", "))}</td></tr>`).join("") || `<tr><td colspan="2" class="vacio">${_(e.sinRoles)}</td></tr>`}</tbody></table></div>
         </div>
         <div class="card">
-          <div class="card-cab"><h3>Últimas sesiones</h3></div>
-          <div class="tabla"><table><thead><tr><th>#</th><th>Inicio</th><th>Modo</th></tr></thead>
-          <tbody>${r.slice(-5).reverse().map((e) => `<tr><td class="id">${e.id}</td><td>${p(new Date(e.inicio).toLocaleString("es-ES"))}</td><td>${p(e.modo)}</td></tr>`).join("")}</tbody></table></div>
+          <div class="card-cab"><h3>${_(e.sesiones)}</h3></div>
+          <div class="tabla"><table><thead><tr><th>#</th><th>${_(e.inicio)}</th><th>${_(e.modo)}</th></tr></thead>
+          <tbody>${i.slice(-5).reverse().map((e) => `<tr><td class="id">${_(e.id)}</td><td>${_(new Date(e.inicio).toLocaleString(this._prefs.idioma))}</td><td>${_(e.modo)}</td></tr>`).join("")}</tbody></table></div>
         </div>
       </div>
       <div class="acciones">
-        <button type="button" data-accion="demo">Simular pedido de Compra</button>
-        <button type="button" class="sec" data-accion="reset">Restaurar datos de ejemplo</button>
+        <button type="button" data-accion="demo">${_(e.demo)}</button>
+        <button type="button" class="sec" data-accion="reset">${_(e.reset)}</button>
       </div>`;
 	}
 };
-customElements.get("ucjc-pedidos") || customElements.define("ucjc-pedidos", C);
-var w = {
+customElements.get("ucjc-pedidos") || customElements.define("ucjc-pedidos", N);
+var P = {
 	nombre: "datos",
-	version: "0.6.0"
+	version: "0.7.0"
 };
-export { l as CAMPANAS, d as campanaDe, u as campanaDeFecha, n as datos, w as default, a as normalizarMoneda };
+export { p as CAMPANAS, D as EVT, h as campanaDe, m as campanaDeFecha, a as datos, P as default, M as detalleLista, A as fechaEn, c as normalizarMoneda, j as pedidosDeUsuario, k as textosDe };
