@@ -285,6 +285,8 @@ const ESTILOS = `
   .mio b { color:${T.brand}; } .mio span:not(.estado) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .mio strong { text-align:right; }
   .mio small { grid-column:1 / -1; color:${T.muted}; font-size:.72rem; }
+  .bloqueado { display:flex; align-items:center; gap:${sp(.9)}; color:${T.muted}; border-style:dashed; }
+  .bloqueado svg { flex:none; color:${T.brand}; } .bloqueado div { display:grid; gap:2px; } .bloqueado b { color:${T.ink}; font-size:.92rem; } .bloqueado small { font-size:.8rem; }
   .card-cab h3 { margin-right:auto; }
   button.mini { padding:${sp(.35)} ${sp(.7)}; font-size:.74rem; }
   .avisos { display:grid; gap:${sp(.5)}; margin-bottom:${T.space}; }
@@ -334,6 +336,9 @@ export const EVT = {
   // Nuevos (firmados el 09/12)
   lista: 'ucjc:datos:lista-pedidos-cambiada@1',          // lo manda Datos
   carrito: 'ucjc:compra:carrito-cambiado@1',
+  // @2 firmados el 14/12 (obligatorios en Pages el 16/12)
+  lista2: 'ucjc:datos:lista-pedidos-cambiada@2',         // lo manda Datos: + causa y revision
+  carrito2: 'ucjc:compra:carrito-cambiado@2',            // carrito mono-moneda con «moneda»
   preferencias: 'ucjc:identidad:preferencias-cambiadas@1',
   seleccion: 'ucjc:descubrimiento:seleccion-cambiada@1',
   checkout: 'ucjc:compra:checkout-iniciado@1',
@@ -347,6 +352,7 @@ const TEXTOS = {
     porCampana: 'Pedidos por campaña', roles: 'Roles y permisos', sesiones: 'Últimas sesiones', permisos: 'Permisos', rol: 'Rol',
     inicio: 'Inicio', modo: 'Modo', nombre: 'Nombre', correo: 'Correo', correosOcultos: 'Los correos se muestran ocultos en el panel.',
     sinSesion: 'Sesión cerrada: la lista está vacía. Inicia sesión para ver tus pedidos.',
+    bloqueado: 'Panel de la tienda cerrado', bloqueadoSub: 'Sin sesión no se muestra ningún pedido. Inicia sesión y volverán tus pedidos y el panel.',
     aunNo: 'Aún no tienes pedidos.', ninguno: 'Ningún pedido coincide.', sinPedidos: 'Sin pedidos todavía.',
     ningunoCon: (q) => `Ningún pedido coincide con «${q}».`, ningunUsuario: 'Ningún usuario coincide.', sinRoles: 'Sin roles.',
     sinDetalle: 'Sin detalle de productos.', producto: 'Producto', cantidad: 'Cantidad', precio: 'Precio', subtotal: 'Subtotal',
@@ -359,7 +365,7 @@ const TEXTOS = {
     demo: 'Simular pedido de Compra', reset: 'Restaurar datos de ejemplo', pedidosDe: (u) => `Pedidos de ${u}`,
     campanaActiva: 'Campaña activa', campanaSub: 'Los pedidos que lleguen ahora se guardan con esta campaña.', ocultar: 'Ocultar cartel',
     catalogoEn: 'Catálogo en', verProductos: (id) => `Ver productos de ${id}`,
-    carrito: (n) => `Tienes un carrito sin terminar · ${n} unidad${n === 1 ? '' : 'es'}`,
+    carrito: (n, imp) => `Tienes un carrito sin terminar · ${n} unidad${n === 1 ? '' : 'es'}${imp ? ` · ${imp}` : ''}`,
     carritoSub: 'Termina la compra en el carrito para que aparezca aquí.',
     enCurso: 'Pedido en curso', enCursoSub: (n, imp) => `${n} unidad${n === 1 ? '' : 'es'} · ${imp}. Aparecerá aquí al confirmarlo.`,
     mirando: (n) => `Estás mirando ${n}`, yaPedido: (ids) => `Ya lo pediste en ${ids}.`, noPedido: 'Todavía no lo has pedido.',
@@ -372,6 +378,7 @@ const TEXTOS = {
     porCampana: 'Orders by campaign', roles: 'Roles and permissions', sesiones: 'Latest sessions', permisos: 'Permissions', rol: 'Role',
     inicio: 'Start', modo: 'Mode', nombre: 'Name', correo: 'Email', correosOcultos: 'Emails are masked in the panel.',
     sinSesion: 'Signed out: the list is empty. Sign in to see your orders.',
+    bloqueado: 'Store panel closed', bloqueadoSub: 'No orders are shown while signed out. Sign in and your orders and the panel will come back.',
     aunNo: 'You have no orders yet.', ninguno: 'No orders match.', sinPedidos: 'No orders yet.',
     ningunoCon: (q) => `No orders match “${q}”.`, ningunUsuario: 'No users match.', sinRoles: 'No roles.',
     sinDetalle: 'No product details.', producto: 'Product', cantidad: 'Quantity', precio: 'Price', subtotal: 'Subtotal',
@@ -384,7 +391,7 @@ const TEXTOS = {
     demo: 'Simulate an order from Checkout', reset: 'Restore sample data', pedidosDe: (u) => `Orders of ${u}`,
     campanaActiva: 'Active campaign', campanaSub: 'Orders placed now are saved with this campaign.', ocultar: 'Hide banner',
     catalogoEn: 'Catalogue in', verProductos: (id) => `Show products of ${id}`,
-    carrito: (n) => `You have an unfinished cart · ${n} item${n === 1 ? '' : 's'}`,
+    carrito: (n, imp) => `You have an unfinished cart · ${n} item${n === 1 ? '' : 's'}${imp ? ` · ${imp}` : ''}`,
     carritoSub: 'Finish checking out and the order will show up here.',
     enCurso: 'Order in progress', enCursoSub: (n, imp) => `${n} item${n === 1 ? '' : 's'} · ${imp}. It will appear here once confirmed.`,
     mirando: (n) => `You are looking at ${n}`, yaPedido: (ids) => `You already ordered it in ${ids}.`, noPedido: 'You have not ordered it yet.',
@@ -404,6 +411,34 @@ export const fechaEn = (fecha, idioma) => {
 export const pedidosDeUsuario = (pedidos, usuarioId) => (usuarioId == null ? [] : pedidos
   .filter((p) => p.userId === usuarioId)
   .sort((x, y) => String(y.creadoEn || y.fecha).localeCompare(String(x.creadoEn || x.fecha)) || String(y.id).localeCompare(String(x.id))));
+export const CAUSAS = ['carga', 'pedido', 'logout', 'login'];
+
+/**
+ * revision de lista-pedidos-cambiada@2: entero estrictamente creciente por usuarioId
+ * (con una serie aparte para null). Se guarda en el navegador para que siga creciendo tras recargar.
+ */
+const K_REV = 'ucjc-datos:revisiones';
+const _revMem = {};
+export function siguienteRevision(usuarioId) {
+  const clave = usuarioId == null ? '__sin-sesion__' : String(usuarioId);
+  let mapa = {};
+  try { mapa = JSON.parse(localStorage.getItem(K_REV) || '{}') || {}; } catch { mapa = { ..._revMem }; }
+  const n = Math.max(Number(mapa[clave]) || 0, _revMem[clave] || 0) + 1;
+  mapa[clave] = n;
+  _revMem[clave] = n;
+  try { localStorage.setItem(K_REV, JSON.stringify(mapa)); } catch { /* sin localStorage: queda en memoria */ }
+  return n;
+}
+
+/** detail de lista-pedidos-cambiada@2: los cuatro del @1 más causa y revision. */
+export const detalleLista2 = (pedidos, usuarioId, causa) => {
+  if (!CAUSAS.includes(causa)) throw new Error(`causa no válida: ${causa}`);
+  return { ...detalleLista(pedidos, usuarioId), causa, revision: siguienteRevision(usuarioId ?? null) };
+};
+
+/** Total de un carrito @2 (precios ya en su moneda). */
+export const totalCarrito = (lineas = []) => Math.round(lineas.reduce((t, l) => t + (Number(l.precio) || 0) * (Number(l.cantidad) || 0), 0) * 100) / 100;
+
 /** detail de lista-pedidos-cambiada@1 (exactamente estos cuatro campos). */
 export const detalleLista = (pedidos, usuarioId) => {
   const mios = pedidosDeUsuario(pedidos, usuarioId);
@@ -434,7 +469,10 @@ class UcjcDatos extends HTMLElement {
     this._carrito = null;    // carrito-cambiado@1 { lineas, totalLineas }
     this._seleccion = null;  // seleccion-cambiada@1 { productoId, nombre, precio }
     this._checkout = null;   // checkout-iniciado@1 { totalLineas, totalImporte, moneda }
-    this._onCarrito = (e) => this._recibirCarrito(e.detail);
+    this._onCarrito = (e) => this._recibirCarrito(e.detail, 1);
+    this._onCarrito2 = (e) => this._recibirCarrito(e.detail, 2);
+    this._carritoV2 = false; // en cuanto llega un @2, el @1 (sin moneda) ya no manda
+    this._anunciadaPara = undefined; // usuario de la última lista anunciada (para no repetir al reenviar la sesión)
     this._onPreferencias = (e) => this._recibirPreferencias(e.detail);
     this._onSeleccion = (e) => this._recibirSeleccion(e.detail);
     this._onCheckout = (e) => this._recibirCheckout(e.detail);
@@ -456,13 +494,14 @@ class UcjcDatos extends HTMLElement {
       escuchar(EVT.pedido2, this._onPedido),
       escuchar(EVT.moneda, this._onMoneda),
       escuchar(EVT.carrito, this._onCarrito),
+      escuchar(EVT.carrito2, this._onCarrito2),
       escuchar(EVT.preferencias, this._onPreferencias),
       escuchar(EVT.seleccion, this._onSeleccion),
       escuchar(EVT.checkout, this._onCheckout),
     ];
     // Las piezas que se montan después (Compra carga tras Datos en el shell) reciben la lista al llegar.
     ['ucjc-compra', 'ucjc-identidad', 'ucjc-descubrimiento'].forEach((tag) => {
-      if (!customElements.get(tag)) customElements.whenDefined(tag).then(() => setTimeout(() => this.isConnected && this._anunciarLista(), 0));
+      if (!customElements.get(tag)) customElements.whenDefined(tag).then(() => this._anunciarPronto());
     });
     // Otras copias de la pieza (u otra pestaña) avisan cuando guardan: se vuelve a leer y pintar.
     if (typeof BroadcastChannel !== 'undefined') {
@@ -471,6 +510,7 @@ class UcjcDatos extends HTMLElement {
     }
     // La sesión que ya estaba abierta antes de montarse la pieza.
     try { const s = JSON.parse(sessionStorage.getItem('ucjc-datos-sesion') || 'null'); if (s?.id) this._usuarioId = s.id; } catch { /* sin sessionStorage */ }
+    window.ucjcCampus?.adoptar?.(this.shadowRoot);
     this._iniciar();
   }
 
@@ -479,6 +519,13 @@ class UcjcDatos extends HTMLElement {
     this._bajas = [];
     this._canal?.close();
     this._canal = null;
+    clearTimeout(this._pronto);
+  }
+
+  /** Agrupa los reenvíos a las piezas que cargan después en un solo anuncio (causa «carga»). */
+  _anunciarPronto() {
+    clearTimeout(this._pronto);
+    this._pronto = setTimeout(() => this.isConnected && this._anunciarLista('carga'), 60);
   }
 
   get _t() { return textosDe(this._prefs.idioma); }
@@ -488,20 +535,36 @@ class UcjcDatos extends HTMLElement {
     else window.dispatchEvent(new CustomEvent(nombre, { detail }));
   }
 
-  /** Datos → todos: lista-pedidos-cambiada@1. Sin sesión: usuarioId null, 0 pedidos y ultimoPedidoId null. */
-  async _anunciarLista() {
+  /**
+   * Datos → todos: lista-pedidos-cambiada@1 y @2 (el @2 añade causa y revision).
+   * Sin sesión: usuarioId null, 0 pedidos y ultimoPedidoId null.
+   * causa: «carga» al montar (y al reenviar a piezas que llegan tarde), «login», «logout» o «pedido».
+   */
+  async _anunciarLista(causa = 'carga') {
     const usuario = this._usuarioId;
     const pedidos = usuario == null ? [] : await datos.todos('pedidos');
     const detail = detalleLista(pedidos, usuario);
-    this._ultimaLista = detail;
+    const detail2 = { ...detail, causa, revision: siguienteRevision(usuario ?? null) };
+    this._ultimaLista = detail2;
+    this._anunciadaPara = usuario ?? null;
     this._emitir(EVT.lista, detail);
-    return detail;
+    this._emitir(EVT.lista2, detail2);
+    return detail2;
   }
 
-  /** Compra → Datos: carrito-cambiado@1. Aviso «Tienes un carrito sin terminar». */
-  _recibirCarrito(d = {}) {
+  /**
+   * Compra → Datos: carrito-cambiado@1 y @2. Aviso «Tienes un carrito sin terminar · 3 unidades · 65,97 US$».
+   * El @2 trae la moneda de todos los precios; cuando ya ha llegado uno, el @1 se ignora.
+   */
+  _recibirCarrito(d = {}, version = 1) {
+    if (version === 1 && this._carritoV2) return;
+    if (version === 2) {
+      if (!['EUR', 'USD', 'GBP'].includes(d.moneda)) { console.warn('[datos] carrito-cambiado@2 sin moneda del contrato; se ignora', d); return; }
+      this._carritoV2 = true;
+    }
     const total = Number(d.totalLineas) || 0;
-    this._carrito = total > 0 ? { totalLineas: total, lineas: Array.isArray(d.lineas) ? d.lineas : [] } : null;
+    const lineas = Array.isArray(d.lineas) ? d.lineas : [];
+    this._carrito = total > 0 ? { totalLineas: total, lineas, moneda: version === 2 ? d.moneda : null, importe: version === 2 ? totalCarrito(lineas) : null } : null;
     if (!total) this._checkout = null; // carrito vacío: ya no hay pago en curso
     this.render();
   }
@@ -546,7 +609,7 @@ class UcjcDatos extends HTMLElement {
     await enCola(() => datos.guardar('sesiones', { inicio: new Date().toISOString(), modo: this.getAttribute('modo') || 'admin' }));
     this._avisar();
     await this.render();
-    await this._anunciarLista();
+    await this._anunciarLista('carga');
   }
 
   /**
@@ -581,24 +644,42 @@ class UcjcDatos extends HTMLElement {
       this._checkout = null;
       this._avisar();
       await this.render();
-      await this._anunciarLista();
+      // Regla 1 del @2: tras un pedido con sesión, causa «pedido» y revision mayor.
+      // El @1 y el @2 del mismo pedido llegan juntos: solo se anuncia si la lista ha cambiado.
+      if (this._usuarioId == null) return;
+      const mios = pedidosDeUsuario(await datos.todos('pedidos'), this._usuarioId);
+      const u = this._ultimaLista;
+      if (u && u.usuarioId === this._usuarioId && u.totalPedidos === mios.length && u.ultimoPedidoId === (mios[0]?.id ?? null)) return;
+      await this._anunciarLista('pedido');
     });
   }
 
   /** Identidad → Datos: sesion-cambiada@1 (filtra «Mis pedidos») */
   async _recibirSesion(d = {}) {
     if (!d.autenticado) {
-      // Cierre de sesión: «Mis pedidos» queda vacío y se anuncia la lista vacía.
+      // Identidad reenvía su estado al cargar: si ya estábamos sin sesión y anunciado, no se repite.
+      if (this._usuarioId == null && this._anunciadaPara === null) { this._vistoSinSesion = true; return this.render(); }
+      // Cierre de sesión: «Mis pedidos» queda vacío y se anuncia la lista vacía (causa «logout»).
+      const habiaSesion = this._usuarioId != null;
+      this._vistoSinSesion = true;
       this._usuarioId = null;
       this._abiertos.clear();
       this._q = '';
       this._checkout = null;
       try { sessionStorage.removeItem('ucjc-datos-sesion'); } catch { /* sin sessionStorage */ }
       await this.render();
-      await this._anunciarLista();
+      await this._anunciarLista(habiaSesion ? 'logout' : 'carga');
       return;
     }
-    this._usuarioId = d.usuario?.id ?? null;
+    const id = d.usuario?.id ?? null;
+    // La misma sesión reenviada (Identidad la repite para las piezas que cargan tarde): no es un login nuevo.
+    const repetida = id === this._usuarioId && this._anunciadaPara === id;
+    // Sesión que ya estaba abierta al cargar (Identidad la anuncia sin que hayamos visto antes «sin sesión») → «carga».
+    // Si antes hubo «sin sesión» o era otro usuario → «login».
+    const otroUsuario = this._usuarioId != null && this._usuarioId !== id;
+    const causa = this._vistoSinSesion || otroUsuario ? 'login' : 'carga';
+    this._vistoSinSesion = false;
+    this._usuarioId = id;
     try { sessionStorage.setItem('ucjc-datos-sesion', JSON.stringify({ id: this._usuarioId })); } catch { /* sin sessionStorage */ }
     if (d.usuario?.id) {
       await enCola(() => datos.guardar('usuarios', {
@@ -610,7 +691,7 @@ class UcjcDatos extends HTMLElement {
       this._avisar();
     }
     await this.render();
-    await this._anunciarLista();
+    if (!repetida) await this._anunciarLista(causa);
   }
 
   async render() {
@@ -737,10 +818,10 @@ class UcjcDatos extends HTMLElement {
       });
       this._avisar();
       await this.render();
-      await this._anunciarLista();
+      await this._anunciarLista('carga');
     } else if (a === 'actualizar') {
       await this.render();
-      await this._anunciarLista();
+      await this._anunciarLista('carga');
     }
   }
 
@@ -778,7 +859,7 @@ class UcjcDatos extends HTMLElement {
     if (this._checkout) {
       out.push(`<div class="aviso a-curso" role="status" data-aviso="checkout"><span class="punto" aria-hidden="true"></span><div><b>${esc(t.enCurso)}</b><small>${esc(t.enCursoSub(this._checkout.totalLineas, dinero(this._checkout.totalImporte, this._checkout.moneda)))}</small></div></div>`);
     } else if (this._carrito) {
-      out.push(`<div class="aviso a-carrito" role="status" data-aviso="carrito"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.7a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg><div><b>${esc(t.carrito(this._carrito.totalLineas))}</b><small>${esc(t.carritoSub)}</small></div></div>`);
+      out.push(`<div class="aviso a-carrito" role="status" data-aviso="carrito"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.7a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg><div><b>${esc(t.carrito(this._carrito.totalLineas, this._carrito.moneda ? dinero(this._carrito.importe, this._carrito.moneda) : ''))}</b><small>${esc(t.carritoSub)}</small></div></div>`);
     }
     if (this._seleccion && this._cache) {
       const { pedidos } = this._cache;
@@ -883,6 +964,18 @@ class UcjcDatos extends HTMLElement {
     const ingresos = ingresosPorMoneda(pedidos);
     const enCampana = pedidos.filter((p) => !String(campanaDe(p).codigo || '').startsWith('normal')).length;
     const entregados = pedidos.filter((p) => norm(p.estado) === 'entregado').length;
+    if (!this._usuarioId) {
+      // Sin sesión no se enseña ningún pedido (F-FLU: tras el logout la lista queda vacía en pantalla).
+      return `
+      <header>
+        <div><p class="eyebrow">Datos B · IndexedDB</p><h2>${esc(t.panel)}</h2><div class="sub">${esc(t.panelSub)}</div>${this._avisoCampana()}</div>
+        <span class="badge">DATOS B</span>
+      </header>
+      ${this._cartel()}
+      ${this._avisos()}
+      ${this._misPedidosResumen(pedidos, usuarios)}
+      <div class="card bloqueado" data-bloqueado><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><div><b>${esc(t.bloqueado)}</b><small>${esc(t.bloqueadoSub)}</small></div></div>`;
+    }
     return `
       <header>
         <div><p class="eyebrow">Datos B · IndexedDB</p><h2>${esc(t.panel)}</h2><div class="sub">${esc(t.panelSub)}</div>${this._avisoCampana()}</div>
@@ -935,4 +1028,4 @@ class UcjcDatos extends HTMLElement {
 
 if (!customElements.get('ucjc-pedidos')) customElements.define('ucjc-pedidos', UcjcDatos);
 
-export default { nombre: 'datos', version: '0.7.0' };
+export default { nombre: 'datos', version: '0.8.0' };

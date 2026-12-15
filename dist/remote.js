@@ -378,6 +378,8 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
   .mio b { color:${v.brand}; } .mio span:not(.estado) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .mio strong { text-align:right; }
   .mio small { grid-column:1 / -1; color:${v.muted}; font-size:.72rem; }
+  .bloqueado { display:flex; align-items:center; gap:${x(.9)}; color:${v.muted}; border-style:dashed; }
+  .bloqueado svg { flex:none; color:${v.brand}; } .bloqueado div { display:grid; gap:2px; } .bloqueado b { color:${v.ink}; font-size:.92rem; } .bloqueado small { font-size:.8rem; }
   .card-cab h3 { margin-right:auto; }
   button.mini { padding:${x(.35)} ${x(.7)}; font-size:.74rem; }
   .avisos { display:grid; gap:${x(.5)}; margin-bottom:${v.space}; }
@@ -423,6 +425,8 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 	moneda: "ucjc:descubrimiento:moneda-cambiada@1",
 	lista: "ucjc:datos:lista-pedidos-cambiada@1",
 	carrito: "ucjc:compra:carrito-cambiado@1",
+	lista2: "ucjc:datos:lista-pedidos-cambiada@2",
+	carrito2: "ucjc:compra:carrito-cambiado@2",
 	preferencias: "ucjc:identidad:preferencias-cambiadas@1",
 	seleccion: "ucjc:descubrimiento:seleccion-cambiada@1",
 	checkout: "ucjc:compra:checkout-iniciado@1"
@@ -446,6 +450,8 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 		correo: "Correo",
 		correosOcultos: "Los correos se muestran ocultos en el panel.",
 		sinSesion: "Sesión cerrada: la lista está vacía. Inicia sesión para ver tus pedidos.",
+		bloqueado: "Panel de la tienda cerrado",
+		bloqueadoSub: "Sin sesión no se muestra ningún pedido. Inicia sesión y volverán tus pedidos y el panel.",
 		aunNo: "Aún no tienes pedidos.",
 		ninguno: "Ningún pedido coincide.",
 		sinPedidos: "Sin pedidos todavía.",
@@ -489,7 +495,7 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 		ocultar: "Ocultar cartel",
 		catalogoEn: "Catálogo en",
 		verProductos: (e) => `Ver productos de ${e}`,
-		carrito: (e) => `Tienes un carrito sin terminar · ${e} unidad${e === 1 ? "" : "es"}`,
+		carrito: (e, t) => `Tienes un carrito sin terminar · ${e} unidad${e === 1 ? "" : "es"}${t ? ` · ${t}` : ""}`,
 		carritoSub: "Termina la compra en el carrito para que aparezca aquí.",
 		enCurso: "Pedido en curso",
 		enCursoSub: (e, t) => `${e} unidad${e === 1 ? "" : "es"} · ${t}. Aparecerá aquí al confirmarlo.`,
@@ -523,6 +529,8 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 		correo: "Email",
 		correosOcultos: "Emails are masked in the panel.",
 		sinSesion: "Signed out: the list is empty. Sign in to see your orders.",
+		bloqueado: "Store panel closed",
+		bloqueadoSub: "No orders are shown while signed out. Sign in and your orders and the panel will come back.",
 		aunNo: "You have no orders yet.",
 		ninguno: "No orders match.",
 		sinPedidos: "No orders yet.",
@@ -566,7 +574,7 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 		ocultar: "Hide banner",
 		catalogoEn: "Catalogue in",
 		verProductos: (e) => `Show products of ${e}`,
-		carrito: (e) => `You have an unfinished cart · ${e} item${e === 1 ? "" : "s"}`,
+		carrito: (e, t) => `You have an unfinished cart · ${e} item${e === 1 ? "" : "s"}${t ? ` · ${t}` : ""}`,
 		carritoSub: "Finish checking out and the order will show up here.",
 		enCurso: "Order in progress",
 		enCursoSub: (e, t) => `${e} item${e === 1 ? "" : "s"} · ${t}. It will appear here once confirmed.`,
@@ -593,7 +601,34 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 	} catch {
 		return String(e);
 	}
-}, j = (e, t) => t == null ? [] : e.filter((e) => e.userId === t).sort((e, t) => String(t.creadoEn || t.fecha).localeCompare(String(e.creadoEn || e.fecha)) || String(t.id).localeCompare(String(e.id))), M = (e, t) => {
+}, j = (e, t) => t == null ? [] : e.filter((e) => e.userId === t).sort((e, t) => String(t.creadoEn || t.fecha).localeCompare(String(e.creadoEn || e.fecha)) || String(t.id).localeCompare(String(e.id))), M = [
+	"carga",
+	"pedido",
+	"logout",
+	"login"
+], N = "ucjc-datos:revisiones", P = {};
+function F(e) {
+	let t = e == null ? "__sin-sesion__" : String(e), n = {};
+	try {
+		n = JSON.parse(localStorage.getItem(N) || "{}") || {};
+	} catch {
+		n = { ...P };
+	}
+	let r = Math.max(Number(n[t]) || 0, P[t] || 0) + 1;
+	n[t] = r, P[t] = r;
+	try {
+		localStorage.setItem(N, JSON.stringify(n));
+	} catch {}
+	return r;
+}
+var I = (e, t, n) => {
+	if (!M.includes(n)) throw Error(`causa no válida: ${n}`);
+	return {
+		...R(e, t),
+		causa: n,
+		revision: F(t ?? null)
+	};
+}, L = (e = []) => Math.round(e.reduce((e, t) => e + (Number(t.precio) || 0) * (Number(t.cantidad) || 0), 0) * 100) / 100, R = (e, t) => {
 	let n = j(e, t);
 	return {
 		usuarioId: t ?? null,
@@ -601,7 +636,7 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 		ultimoPedidoId: n[0]?.id ?? null,
 		momento: (/* @__PURE__ */ new Date()).toISOString()
 	};
-}, N = class extends HTMLElement {
+}, z = class extends HTMLElement {
 	static get observedAttributes() {
 		return ["modo", "pedido-id"];
 	}
@@ -611,7 +646,7 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 		}, this._monedaCatalogo = null, this._cartelOculto = !1, this._abiertos = /* @__PURE__ */ new Set(), this._q = "", this._estado = "todos", this._camp = "todas", this._cache = null, this._rseq = 0, this._prefs = {
 			idioma: "es",
 			densidad: "comoda"
-		}, this._carrito = null, this._seleccion = null, this._checkout = null, this._onCarrito = (e) => this._recibirCarrito(e.detail), this._onPreferencias = (e) => this._recibirPreferencias(e.detail), this._onSeleccion = (e) => this._recibirSeleccion(e.detail), this._onCheckout = (e) => this._recibirCheckout(e.detail), this._canal = null;
+		}, this._carrito = null, this._seleccion = null, this._checkout = null, this._onCarrito = (e) => this._recibirCarrito(e.detail, 1), this._onCarrito2 = (e) => this._recibirCarrito(e.detail, 2), this._carritoV2 = !1, this._anunciadaPara = void 0, this._onPreferencias = (e) => this._recibirPreferencias(e.detail), this._onSeleccion = (e) => this._recibirSeleccion(e.detail), this._onCheckout = (e) => this._recibirCheckout(e.detail), this._canal = null;
 	}
 	connectedCallback() {
 		window.ucjcCampus?.version !== "1" && console.warn("[datos] sin campus: se usan los valores de reserva");
@@ -623,6 +658,7 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 			e(D.pedido2, this._onPedido),
 			e(D.moneda, this._onMoneda),
 			e(D.carrito, this._onCarrito),
+			e(D.carrito2, this._onCarrito2),
 			e(D.preferencias, this._onPreferencias),
 			e(D.seleccion, this._onSeleccion),
 			e(D.checkout, this._onCheckout)
@@ -631,16 +667,19 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 			"ucjc-identidad",
 			"ucjc-descubrimiento"
 		].forEach((e) => {
-			customElements.get(e) || customElements.whenDefined(e).then(() => setTimeout(() => this.isConnected && this._anunciarLista(), 0));
+			customElements.get(e) || customElements.whenDefined(e).then(() => this._anunciarPronto());
 		}), typeof BroadcastChannel < "u" && (this._canal = new BroadcastChannel("ucjc-datos-alt2"), this._canal.onmessage = () => this.render());
 		try {
 			let e = JSON.parse(sessionStorage.getItem("ucjc-datos-sesion") || "null");
 			e?.id && (this._usuarioId = e.id);
 		} catch {}
-		this._iniciar();
+		window.ucjcCampus?.adoptar?.(this.shadowRoot), this._iniciar();
 	}
 	disconnectedCallback() {
-		(this._bajas || []).forEach((e) => e()), this._bajas = [], this._canal?.close(), this._canal = null;
+		(this._bajas || []).forEach((e) => e()), this._bajas = [], this._canal?.close(), this._canal = null, clearTimeout(this._pronto);
+	}
+	_anunciarPronto() {
+		clearTimeout(this._pronto), this._pronto = setTimeout(() => this.isConnected && this._anunciarLista("carga"), 60);
 	}
 	get _t() {
 		return k(this._prefs.idioma);
@@ -648,16 +687,34 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 	_emitir(e, t) {
 		window.ucjcCampus?.version === "1" ? window.ucjcCampus.emitir(e, t) : window.dispatchEvent(new CustomEvent(e, { detail: t }));
 	}
-	async _anunciarLista() {
-		let e = this._usuarioId, t = M(e == null ? [] : await a.todos("pedidos"), e);
-		return this._ultimaLista = t, this._emitir(D.lista, t), t;
+	async _anunciarLista(e = "carga") {
+		let t = this._usuarioId, n = R(t == null ? [] : await a.todos("pedidos"), t), r = {
+			...n,
+			causa: e,
+			revision: F(t ?? null)
+		};
+		return this._ultimaLista = r, this._anunciadaPara = t ?? null, this._emitir(D.lista, n), this._emitir(D.lista2, r), r;
 	}
-	_recibirCarrito(e = {}) {
-		let t = Number(e.totalLineas) || 0;
-		this._carrito = t > 0 ? {
-			totalLineas: t,
-			lineas: Array.isArray(e.lineas) ? e.lineas : []
-		} : null, t || (this._checkout = null), this.render();
+	_recibirCarrito(e = {}, t = 1) {
+		if (t === 1 && this._carritoV2) return;
+		if (t === 2) {
+			if (![
+				"EUR",
+				"USD",
+				"GBP"
+			].includes(e.moneda)) {
+				console.warn("[datos] carrito-cambiado@2 sin moneda del contrato; se ignora", e);
+				return;
+			}
+			this._carritoV2 = !0;
+		}
+		let n = Number(e.totalLineas) || 0, r = Array.isArray(e.lineas) ? e.lineas : [];
+		this._carrito = n > 0 ? {
+			totalLineas: n,
+			lineas: r,
+			moneda: t === 2 ? e.moneda : null,
+			importe: t === 2 ? L(r) : null
+		} : null, n || (this._checkout = null), this.render();
 	}
 	_recibirPreferencias(e = {}) {
 		let t = String(e.idioma || "es").slice(0, 8), n = e.densidad === "compacta" ? "compacta" : "comoda";
@@ -699,7 +756,7 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 		await r(o), await r(() => a.guardar("sesiones", {
 			inicio: (/* @__PURE__ */ new Date()).toISOString(),
 			modo: this.getAttribute("modo") || "admin"
-		})), this._avisar(), await this.render(), await this._anunciarLista();
+		})), this._avisar(), await this.render(), await this._anunciarLista("carga");
 	}
 	_recibirPedido(e = {}) {
 		return e.pedidoId ? r(async () => {
@@ -721,28 +778,33 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 				lineas: t.length ? t : o?.lineas || []
 			});
 		}).then(async () => {
-			this._checkout = null, this._avisar(), await this.render(), await this._anunciarLista();
+			if (this._checkout = null, this._avisar(), await this.render(), this._usuarioId == null) return;
+			let e = j(await a.todos("pedidos"), this._usuarioId), t = this._ultimaLista;
+			t && t.usuarioId === this._usuarioId && t.totalPedidos === e.length && t.ultimoPedidoId === (e[0]?.id ?? null) || await this._anunciarLista("pedido");
 		}) : Promise.resolve();
 	}
 	async _recibirSesion(e = {}) {
-		if (e.autenticado) {
-			this._usuarioId = e.usuario?.id ?? null;
-			try {
-				sessionStorage.setItem("ucjc-datos-sesion", JSON.stringify({ id: this._usuarioId }));
-			} catch {}
-			e.usuario?.id && (await r(() => a.guardar("usuarios", {
-				id: e.usuario.id,
-				nombre: e.usuario.nombre || e.usuario.id,
-				email: e.usuario.email || "",
-				rol: "cliente"
-			})), this._avisar()), await this.render(), await this._anunciarLista();
-		} else {
-			this._usuarioId = null, this._abiertos.clear(), this._q = "", this._checkout = null;
+		if (!e.autenticado) {
+			if (this._usuarioId == null && this._anunciadaPara === null) return this._vistoSinSesion = !0, this.render();
+			let e = this._usuarioId != null;
+			this._vistoSinSesion = !0, this._usuarioId = null, this._abiertos.clear(), this._q = "", this._checkout = null;
 			try {
 				sessionStorage.removeItem("ucjc-datos-sesion");
 			} catch {}
-			await this.render(), await this._anunciarLista();
+			await this.render(), await this._anunciarLista(e ? "logout" : "carga");
+			return;
 		}
+		let t = e.usuario?.id ?? null, n = t === this._usuarioId && this._anunciadaPara === t, i = this._usuarioId != null && this._usuarioId !== t, o = this._vistoSinSesion || i ? "login" : "carga";
+		this._vistoSinSesion = !1, this._usuarioId = t;
+		try {
+			sessionStorage.setItem("ucjc-datos-sesion", JSON.stringify({ id: this._usuarioId }));
+		} catch {}
+		e.usuario?.id && (await r(() => a.guardar("usuarios", {
+			id: e.usuario.id,
+			nombre: e.usuario.nombre || e.usuario.id,
+			email: e.usuario.email || "",
+			rol: "cliente"
+		})), this._avisar()), await this.render(), n || await this._anunciarLista(o);
 	}
 	async render() {
 		let e = this.getAttribute("modo") || "admin", t = ++this._rseq, [n, r, i, o] = await Promise.all([
@@ -875,7 +937,7 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 				"sesiones"
 			]) await a.borrarTodo(e);
 			await o();
-		}), this._avisar(), await this.render(), await this._anunciarLista()) : e === "actualizar" && (await this.render(), await this._anunciarLista());
+		}), this._avisar(), await this.render(), await this._anunciarLista("carga")) : e === "actualizar" && (await this.render(), await this._anunciarLista("carga"));
 	}
 	_badge(e) {
 		let t = String(e).toLowerCase().replace(/\s+/g, "-");
@@ -906,7 +968,7 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 	}
 	_avisos() {
 		let e = this._t, t = [];
-		if (this._checkout ? t.push(`<div class="aviso a-curso" role="status" data-aviso="checkout"><span class="punto" aria-hidden="true"></span><div><b>${_(e.enCurso)}</b><small>${_(e.enCursoSub(this._checkout.totalLineas, u(this._checkout.totalImporte, this._checkout.moneda)))}</small></div></div>`) : this._carrito && t.push(`<div class="aviso a-carrito" role="status" data-aviso="carrito"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.7a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg><div><b>${_(e.carrito(this._carrito.totalLineas))}</b><small>${_(e.carritoSub)}</small></div></div>`), this._seleccion && this._cache) {
+		if (this._checkout ? t.push(`<div class="aviso a-curso" role="status" data-aviso="checkout"><span class="punto" aria-hidden="true"></span><div><b>${_(e.enCurso)}</b><small>${_(e.enCursoSub(this._checkout.totalLineas, u(this._checkout.totalImporte, this._checkout.moneda)))}</small></div></div>`) : this._carrito && t.push(`<div class="aviso a-carrito" role="status" data-aviso="carrito"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.7a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg><div><b>${_(e.carrito(this._carrito.totalLineas, this._carrito.moneda ? u(this._carrito.importe, this._carrito.moneda) : ""))}</b><small>${_(e.carritoSub)}</small></div></div>`), this._seleccion && this._cache) {
 			let { pedidos: n } = this._cache, r = (e) => (e.lineas || []).some((e) => String(e.productoId) === this._seleccion.productoId), i;
 			if (this._usuarioId) {
 				let t = j(n, this._usuarioId).filter(r).map((e) => e.id);
@@ -977,7 +1039,7 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 	}
 	_vistaAdmin() {
 		let e = this._t, { pedidos: t, usuarios: n, roles: r, sesiones: i } = this._cache, a = d(t), o = t.filter((e) => !String(h(e).codigo || "").startsWith("normal")).length, s = t.filter((e) => T(e.estado) === "entregado").length;
-		return `
+		return this._usuarioId ? `
       <header>
         <div><p class="eyebrow">Datos B · IndexedDB</p><h2>${_(e.panel)}</h2><div class="sub">${_(e.panelSub)}</div>${this._avisoCampana()}</div>
         <span class="badge">DATOS B</span>
@@ -1023,12 +1085,20 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
       <div class="acciones">
         <button type="button" data-accion="demo">${_(e.demo)}</button>
         <button type="button" class="sec" data-accion="reset">${_(e.reset)}</button>
-      </div>`;
+      </div>` : `
+      <header>
+        <div><p class="eyebrow">Datos B · IndexedDB</p><h2>${_(e.panel)}</h2><div class="sub">${_(e.panelSub)}</div>${this._avisoCampana()}</div>
+        <span class="badge">DATOS B</span>
+      </header>
+      ${this._cartel()}
+      ${this._avisos()}
+      ${this._misPedidosResumen(t, n)}
+      <div class="card bloqueado" data-bloqueado><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><div><b>${_(e.bloqueado)}</b><small>${_(e.bloqueadoSub)}</small></div></div>`;
 	}
 };
-customElements.get("ucjc-pedidos") || customElements.define("ucjc-pedidos", N);
-var P = {
+customElements.get("ucjc-pedidos") || customElements.define("ucjc-pedidos", z);
+var B = {
 	nombre: "datos",
-	version: "0.7.0"
+	version: "0.8.0"
 };
-export { p as CAMPANAS, D as EVT, h as campanaDe, m as campanaDeFecha, a as datos, P as default, M as detalleLista, A as fechaEn, c as normalizarMoneda, j as pedidosDeUsuario, k as textosDe };
+export { p as CAMPANAS, M as CAUSAS, D as EVT, h as campanaDe, m as campanaDeFecha, a as datos, B as default, R as detalleLista, I as detalleLista2, A as fechaEn, c as normalizarMoneda, j as pedidosDeUsuario, F as siguienteRevision, k as textosDe, L as totalCarrito };
