@@ -16,6 +16,8 @@ Implementación **alternativa2** de la pieza **Datos** (compite en A/B testing c
 
 ## Versión actual: v0.8.0
 
+Evidencia de la secuencia del 16/12 (8 pasos, capturas, consola y deuda): [docs/EVIDENCIA-16-12.md](docs/EVIDENCIA-16-12.md).
+
 `remote.js`: https://juampee.github.io/ucjc-datos-alt2/v0.8.0/remote.js
 
 Shell `v0.3.20` · contratos `v0.2.17` · 40 tests (`npm test`).
